@@ -58,12 +58,9 @@ export default function LandingPage() {
   const [uploadedScript, setUploadedScript] = useState("");
 
   const [aiAudioUrl, setAiAudioUrl] = useState("");
-  // const [aiAudioVersion, setAiAudioVersion] = useState(0);
-  const [aiAudioVersion] = useState(0);
-  // const [customAudioUrl, setCustomAudioUrl] = useState("");
-  const [customAudioUrl] = useState("");
-  const [customAudioVersion] = useState(0);
-  // const [customAudioVersion, setCustomAudioVersion] = useState(0);
+  const [aiAudioVersion, setAiAudioVersion] = useState(0);
+  const [customAudioUrl, setCustomAudioUrl] = useState("");
+  const [customAudioVersion, setCustomAudioVersion] = useState(0);
   const [uploadedAudioUrl, setUploadedAudioUrl] = useState("");
   const [uploadedAudioVersion, setUploadedAudioVersion] = useState(0);
   const [audioConfig, setAudioConfig] = useState<AudioConfig>({
@@ -87,13 +84,29 @@ type PipelineStage =
   | "animation"
   | "error";
 
-  const [activeLoading, setActiveLoading] = useState<string | null>(null);
-  const [pipelineStage, setPipelineStage] =
-    useState<PipelineStage>("idle");
+  type PipelineTab = "generate" | "custom-script" | "upload-voiceover";
 
-  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
-  const [pipelineResult, setPipelineResult] = useState<any>(null);
-  const [pipelineError, setPipelineError] = useState<string | null>(null);
+  interface PipelineState {
+    stage: PipelineStage;
+    jobId: string | null;
+    result: any;
+    error: string | null;
+  }
+
+  const createInitialPipelineState = (): PipelineState => ({
+    stage: "idle",
+    jobId: null,
+    result: null,
+    error: null,
+  });
+
+  const [pipelineByTab, setPipelineByTab] = useState<Record<PipelineTab, PipelineState>>({
+    generate: createInitialPipelineState(),
+    "custom-script": createInitialPipelineState(),
+    "upload-voiceover": createInitialPipelineState(),
+  });
+
+  const [activeLoading, setActiveLoading] = useState<string | null>(null);
 
   const [renders, setRenders] = useState<RenderedVideoItem[]>([]);
 
@@ -130,6 +143,19 @@ type PipelineStage =
       setLocalConfig(JSON.parse(JSON.stringify(sceneConfig)).map(ensureSceneId));
     }
   }, [sceneConfig]);
+
+  const currentPipeline = pipelineByTab[leftTab];
+  const pipelineStage = currentPipeline.stage;
+  const currentJobId = currentPipeline.jobId;
+  const pipelineResult = currentPipeline.result;
+  const pipelineError = currentPipeline.error;
+
+  const updatePipeline = (tab: PipelineTab, patch: Partial<PipelineState>) => {
+    setPipelineByTab((current) => ({
+      ...current,
+      [tab]: { ...current[tab], ...patch },
+    }));
+  };
 
   const currentActiveScript = useMemo(() => {
     if (leftTab === "generate") return aiScript;
@@ -180,27 +206,34 @@ type PipelineStage =
     }
   };
 
-  const startBackgroundSync = async (jobId: string) => {
+  const startBackgroundSync = async (jobId: string, tab: PipelineTab) => {
     try {
       while (true) {
         const res = await fetch(`${BACKEND_URL}/voiceover/status/${jobId}`);
         const statusData = await res.json();
         if (!res.ok) throw new Error(statusData.error || `Pipeline status check failed (${res.status})`);
-        console.log("[Pipeline Status]", statusData.status);
+        console.log(`[Pipeline Status:${tab}]`, statusData.status);
+
         if (statusData.status === "done") {
           if (!statusData.result) throw new Error("Pipeline completed but returned no scene data.");
-          setPipelineResult(statusData.result);
-          setPipelineStage("ready");
+          updatePipeline(tab, { stage: "ready", result: statusData.result, error: null, jobId });
           setActiveLoading(null);
           return;
         }
-        if (statusData.status === "failed") throw new Error(statusData.error || "Scene compilation failed on the backend.");
+
+        if (statusData.status === "failed") {
+          throw new Error(statusData.error || "Scene compilation failed on the backend.");
+        }
+
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
     } catch (err: any) {
-      console.error("[Pipeline Status Error]", err);
-      setPipelineError(err?.message || "Something went wrong while compiling the scenes.");
-      setPipelineStage("error");
+      console.error(`[Pipeline Status Error:${tab}]`, err);
+      updatePipeline(tab, {
+        stage: "error",
+        error: err?.message || "Something went wrong while compiling the scenes.",
+        jobId,
+      });
       setActiveLoading(null);
     }
   };
@@ -208,72 +241,93 @@ type PipelineStage =
   const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const tab: PipelineTab = "upload-voiceover";
+
     try {
-      setPipelineResult(null);
-      setPipelineError(null);
-      setPipelineStage("generating_audio");
+      updatePipeline(tab, { stage: "generating_audio", result: null, error: null, jobId: null });
       setActiveLoading("uploading_audio");
+
       const formData = new FormData();
       formData.append("audio", file);
-      if (currentJobId) formData.append("jobId", currentJobId);
-      const res = await fetch(`${BACKEND_URL}/voiceover/upload`, { method: "POST", body: formData });
+
+      const res = await fetch(`${BACKEND_URL}/voiceover/upload`, {
+        method: "POST",
+        body: formData,
+      });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || `Voiceover upload failed (${res.status})`);
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `Voiceover upload failed (${res.status})`);
+      }
       if (!data.jobId) throw new Error("Voiceover upload returned no job ID.");
+
       setUploadedAudioUrl(data.audioUrl || "");
       setUploadedAudioVersion((v) => v + 1);
       setUploadedScript(data.transcript?.text || "");
       if (data.transcript) setTranscription(data.transcript);
-      setCurrentJobId(data.jobId);
-      setPipelineStage("compiling_scenes");
+
+      updatePipeline(tab, { stage: "compiling_scenes", jobId: data.jobId, error: null });
       setActiveLoading("assembling_scenes");
-      await startBackgroundSync(data.jobId);
+      await startBackgroundSync(data.jobId, tab);
     } catch (err: any) {
       console.error("[Audio Upload / Pipeline Error]", err);
-      setPipelineError(err?.message || "Something went wrong while preparing the animation.");
-      setPipelineStage("error");
+      updatePipeline(tab, {
+        stage: "error",
+        error: err?.message || "Something went wrong while preparing the animation.",
+      });
       setActiveLoading(null);
     }
   };
 
   const handleGenerateVoiceover = async () => {
     if (!currentActiveScript?.trim()) return;
+
+    const tab: PipelineTab = leftTab === "custom-script" ? "custom-script" : "generate";
+
     try {
-      setPipelineResult(null);
-      setPipelineError(null);
-      setCurrentJobId(null);
-      setPipelineStage("generating_audio");
+      updatePipeline(tab, { stage: "generating_audio", result: null, error: null, jobId: null });
       setActiveLoading("generating_audio");
+
       const voiceoverRes = await fetch(`${BACKEND_URL}/voiceover`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ script: currentActiveScript }),
       });
       const voiceoverData = await voiceoverRes.json();
+
       if (!voiceoverRes.ok || !voiceoverData.success) {
         throw new Error(voiceoverData.error || `Voiceover generation failed (${voiceoverRes.status})`);
       }
       if (!voiceoverData.audioUrl) throw new Error("Voiceover generation returned no audio URL.");
       if (!voiceoverData.jobId) throw new Error("Voiceover generation returned no job ID.");
-      setAiAudioUrl(voiceoverData.audioUrl);
-      // setAiAudioVersion((v) => v + 1);
-      setCurrentJobId(voiceoverData.jobId);
-      setPipelineStage("compiling_scenes");
+
+      if (tab === "generate") {
+        setAiAudioUrl(voiceoverData.audioUrl);
+        setAiAudioVersion((v) => v + 1);
+      } else {
+        setCustomAudioUrl(voiceoverData.audioUrl);
+        setCustomAudioVersion((v) => v + 1);
+      }
+
+      updatePipeline(tab, { stage: "compiling_scenes", jobId: voiceoverData.jobId, error: null });
       setActiveLoading("assembling_scenes");
-      await startBackgroundSync(voiceoverData.jobId);
+      await startBackgroundSync(voiceoverData.jobId, tab);
     } catch (err: any) {
       console.error("[Voiceover / Scene Pipeline Error]", err);
-      setPipelineError(err?.message || "Something went wrong while preparing the animation.");
-      setPipelineStage("error");
+      updatePipeline(tab, {
+        stage: "error",
+        error: err?.message || "Something went wrong while preparing the animation.",
+      });
       setActiveLoading(null);
     }
   };
 
   const handleRenderAnimation = async () => {
     if (!pipelineResult || pipelineStage !== "ready") return;
-    setPipelineStage("animation");
+    updatePipeline(leftTab, { stage: "animation", error: null });
     setActiveLoading("animation");
-    setPipelineError(null);
+    updatePipeline(leftTab, { error: null });
     try {
       const { transcript, sceneConfig: incomingScenes } = pipelineResult;
       if (transcript) {
@@ -284,11 +338,10 @@ type PipelineStage =
         widget: s.widget || s.type || DEFAULT_WIDGET_TYPE,
       }));
       setSceneConfig(applyThemeToScenes(sanitized, themeConfig));
-      setPipelineStage("ready");
+      updatePipeline(leftTab, { stage: "ready" });
     } catch (err: any) {
       console.error("[Animation Preparation Error]", err);
-      setPipelineError(err?.message || "Unable to prepare the animation.");
-      setPipelineStage("error");
+      updatePipeline(leftTab, { stage: "error", error: err?.message || "Unable to prepare the animation." });
     } finally {
       setActiveLoading(null);
     }
