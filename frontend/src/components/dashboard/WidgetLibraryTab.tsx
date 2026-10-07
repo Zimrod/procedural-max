@@ -6,7 +6,7 @@ import { getWidgetDefinition } from "../../core/widgetRegistry";
 import PayButton from "../PayButton";
 
 // Helper to check if a URL points to a video format
-const isVideoUrl = (url: string) => /\.(mp4|webm|ogg|mov)($|\?)/i.test(url);
+const isVideoUrl = (url: string) => /\.(mp4|webm|ogg|mov|mkv)($|\?)/i.test(url);
 
 interface WidgetLibraryTabProps {
   widgetSearch: string;
@@ -34,24 +34,68 @@ export function WidgetLibraryTab({
     COUNTRY_ROUTE: "Country Route",
   };
 
+  // Map non-standard filename overrides stored in Supabase
+  const customPreviewFileNames: Record<string, string> = {
+    "Vehicle": "mota_3d.mp4",
+    "Pumpjack": "pumpjack_2d.mp4",
+    "Running Girl": "running_girl_3d.mkv",
+    "Walking Girl": "walking_girl_3d.mkv",
+    "Tractor": "tractor_2d.mp4",
+    "Walk Cycle": "walk_cycle_2d.mp4",
+  };
+
   const placeholderWidgets = new Set([
     "Interactive Map", "Route Timeline", "Location Pin", "Stock Ticker", "Portfolio Breakdown", "Financial KPI",
     "Production Line", "Machine Gauge", "Process Flow", "Patient Journey", "Health Metric", "Anatomy Callout",
     "Lesson Timeline", "Knowledge Map", "Quiz Progress",
+    "Vehicle", "Pumpjack", "Running Girl", "Walking Girl", "Tractor", "Walk Cycle",
   ]);
 
   const premiumByCategory: Record<string, Set<string>> = {
     "Data Visualization": new Set(["LINE_CHART"]),
   };
 
+  // Construct effectiveDisplayGroups: remove 2D & 3D, place Tractor & Pumpjack in Industrial,
+  // and insert Human Characters & Vehicles directly after Industrial.
+  const effectiveDisplayGroups: Record<string, string[]> = {};
+  const cleanGroups = { ...displayGroups };
+  delete cleanGroups["2D"];
+  delete cleanGroups["3D"];
+
+  const categoriesToProcess = Object.keys(cleanGroups);
+  if (!categoriesToProcess.includes("Industrial")) {
+    categoriesToProcess.push("Industrial");
+  }
+
+  categoriesToProcess.forEach((category) => {
+    if (category === "Human Characters" || category === "Vehicles") return;
+
+    if (category === "Industrial") {
+      effectiveDisplayGroups["Industrial"] = Array.from(
+        new Set([...(cleanGroups["Industrial"] || []), "Pumpjack", "Tractor"])
+      );
+      effectiveDisplayGroups["Human Characters"] = Array.from(
+        new Set([...(cleanGroups["Human Characters"] || []), "Running Girl", "Walking Girl", "Walk Cycle"])
+      );
+      effectiveDisplayGroups["Vehicles"] = Array.from(
+        new Set([...(cleanGroups["Vehicles"] || []), "Vehicle"])
+      );
+    } else {
+      effectiveDisplayGroups[category] = cleanGroups[category];
+    }
+  });
+
   useEffect(() => {
     const fetchSampleUrls = async () => {
-      const allWidgets = Object.values(displayGroups).flat();
+      const allWidgets = Object.values(effectiveDisplayGroups).flat();
       const urlMap: Record<string, string> = {};
 
       for (const widgetKey of allWidgets) {
         const definition = getWidgetDefinition(widgetKey);
-        const fileName = definition?.previewFileName || `${widgetKey.replaceAll(" ", "_")}.mp4`;
+        const fileName =
+          customPreviewFileNames[widgetKey] ||
+          definition?.previewFileName ||
+          `${widgetKey.replaceAll(" ", "_")}.mp4`;
 
         const { data } = supabase.storage
           .from("widget-samples")
@@ -65,26 +109,30 @@ export function WidgetLibraryTab({
       setSampleVideoUrls(urlMap);
     };
 
-    if (Object.keys(displayGroups).length > 0) {
+    if (Object.keys(effectiveDisplayGroups).length > 0) {
       fetchSampleUrls();
     }
   }, [displayGroups]);
 
-  const baseCategories = Object.keys(displayGroups);
+  const baseCategories = Object.keys(effectiveDisplayGroups);
   const filterTabs = ["all", "submissions", ...baseCategories];
 
-  const filteredDisplayGroups = Object.entries(displayGroups).reduce<Record<string, string[]>>(
+  const filteredDisplayGroups = Object.entries(effectiveDisplayGroups).reduce<Record<string, string[]>>(
     (acc, [category, items]) => {
+      const searchedItems = items.filter((w) =>
+        w.toLowerCase().includes(widgetSearch.toLowerCase())
+      );
+
       if (selectedFilterTab === "all") {
-        acc[category] = items;
+        if (searchedItems.length > 0) acc[category] = searchedItems;
       } else if (selectedFilterTab === "submissions") {
-        const submissionItems = items.filter((w) => {
+        const submissionItems = searchedItems.filter((w) => {
           const def = getWidgetDefinition(w);
           return def?.isSubmission || def?.author !== "Studio Core";
         });
         if (submissionItems.length > 0) acc[category] = submissionItems;
       } else if (selectedFilterTab.toLowerCase() === category.toLowerCase()) {
-        acc[category] = items;
+        if (searchedItems.length > 0) acc[category] = searchedItems;
       }
       return acc;
     },
@@ -163,7 +211,6 @@ export function WidgetLibraryTab({
                   const isPlaceholder = placeholderWidgets.has(w);
 
                   const isPremium = premiumByCategory[category]?.has(w) ?? false;
-                  // const price = isPremium ? "$4" : "";
                   const creator = isPlaceholder ? "Coming Soon" : isPremium ? "Pro Creator" : "Studio Core";
                   const description =
                     isPlaceholder
@@ -191,7 +238,7 @@ export function WidgetLibraryTab({
                           </div>
                         )}
 
-                        {/* Media Renderer: Dynamically switch Video vs Image based on Supabase URL */}
+                        {/* Media Renderer */}
                         {sampleUrl ? (
                           isVideoUrl(sampleUrl) ? (
                             <video
@@ -233,7 +280,6 @@ export function WidgetLibraryTab({
                           </div>
                           <div className="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-slate-800">
                             <span>Author: {creator}</span>
-                            {/* {isPremium && <span className="text-amber-400 font-bold">{price}</span>} */}
                           </div>
                         </div>
                       </div>
@@ -245,9 +291,6 @@ export function WidgetLibraryTab({
                             <h5 className="text-xs font-semibold text-slate-800 truncate">
                               {capitalizedName}
                             </h5>
-                            {/* <span className={`text-[13px] font-bold flex-shrink-0 ${isPremium ? "text-amber-500" : "text-slate-400"}`}>
-                              {price}
-                            </span> */}
                           </div>
                           <p className="text-[10px] font-medium text-slate-400 truncate">
                             by {creator}
