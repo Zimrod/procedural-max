@@ -21,6 +21,7 @@ type Props = {
   voiceover_url?: string; // <-- Add backend key
   audioVersion?: number;
   audioConfig?: AudioConfig;
+  backgroundVideoUrl?: string;
 };
 
 export const Main: React.FC<Props> = ({
@@ -32,6 +33,7 @@ export const Main: React.FC<Props> = ({
   voiceover_url = "",
   audioVersion = 0,
   audioConfig,
+  backgroundVideoUrl = "",
 }) => {
   // Normalize incoming backend keys with frontend fallbacks
   const scenes = scenesProp || scene_config || [];
@@ -63,8 +65,17 @@ export const Main: React.FC<Props> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#060a12" }}>
-      <VoiceoverScene scenes={scenes} theme={theme} />
-      {resolvedAudioConfig && <AudioLayers audioConfig={resolvedAudioConfig} />}
+      <VoiceoverScene
+        scenes={scenes}
+        theme={theme}
+        backgroundVideoUrl={backgroundVideoUrl}
+      />
+      {
+        resolvedAudioConfig && 
+        <AudioLayers 
+          audioConfig={resolvedAudioConfig} 
+        />
+      }
     </AbsoluteFill>
   );
 };

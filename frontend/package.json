@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
     "@remotion/bundler": "4.0.486",
     "@remotion/captions": "4.0.486",
     "@remotion/cli": "4.0.486",
@@ -15,6 +17,7 @@
     "@remotion/player": "4.0.486",
     "@remotion/renderer": "4.0.486",
     "@remotion/shapes": "4.0.486",
+    "@remotion/three": "4.0.486",
     "@supabase/supabase-js": "^2.107.0",
     "@tailwindcss/postcss": "^4.3.0",
     "bcryptjs": "^3.0.3",
@@ -36,6 +39,7 @@
     "remotion": "4.0.486",
     "resend": "^6.28.1",
     "tailwindcss": "^4.3.0",
+    "three": "0.188.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {

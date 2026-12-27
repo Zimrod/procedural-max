@@ -391,12 +391,15 @@ type PipelineStage =
   };
 
   const groupedWidgets = useMemo(() => {
-    const filtered = DYNAMIC_WIDGET_OPTIONS.filter((w) => w.toLowerCase().includes(widgetSearch.toLowerCase()));
+    const query = widgetSearch.toLowerCase();
+    const filtered = DYNAMIC_WIDGET_OPTIONS.filter((w) =>
+      w.toLowerCase().includes(query) || w.replaceAll("_", " ").toLowerCase().includes(query));
     const categoryLabels: Record<string, string> = {
       TEXT_TYPOGRAPHY: "Typography",
       DATA_REPORTING: "Data Visualization",
       GEOGRAPHY: "Geography",
       INDUSTRIAL: "Industrial",
+      SAAS: "SaaS",
     };
 
     const groups = filtered.reduce((acc, w) => {
@@ -423,10 +426,10 @@ type PipelineStage =
     <main className="h-screen w-full bg-[#121212] text-gray-100 antialiased flex flex-col overflow-hidden">
       <Navbar renders={renders} />
 
-      <div className="flex-1 w-full max-w-none mx-0 px-0 py-3 overflow-hidden">
-        <div className="h-full w-full flex flex-col lg:flex-row gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 w-full max-w-none mx-0 px-0 py-3 overflow-hidden">
+        <div className="h-full w-full flex flex-col lg:flex-row gap-2 overflow-y-auto lg:overflow-hidden">
           {/* First Column: ScriptSidebar (380px width) */}
-          <div className="w-full lg:w-[380px] shrink-0 h-full overflow-y-auto">
+          <div className="w-full lg:w-[380px] shrink-0 h-[35vh] lg:h-full overflow-y-auto">
             <ScriptSidebar
               leftTab={leftTab}
               setLeftTab={setLeftTab}
@@ -469,9 +472,9 @@ type PipelineStage =
           </div>
 
           {/* Center & Right Column Container */}
-          <div className="flex-1 h-full flex flex-col xl:flex-row gap-2 min-w-0 overflow-hidden">
-            {/* Center Column: PreviewPlayer (Scrollable) */}
-            <div className="flex-1 h-full overflow-y-auto pr-1">
+          <div className="flex-1 min-h-[80vh] lg:min-h-0 lg:h-full flex flex-col xl:flex-row gap-2 min-w-0 overflow-hidden">
+            {/* Center Column: Fixed player with an independently scrolling timeline */}
+            <div className="flex-[3_1_0%] xl:flex-1 min-h-0 min-w-0 xl:h-full overflow-hidden pr-1">
               <PreviewPlayer
                 playerRef={playerRef} selectedAspect={selectedAspect} setSelectedAspect={setSelectedAspect} aspectRatios={ASPECT_RATIOS}
                 sceneConfig={previewSceneConfig} inputProps={{ audioUrl: currentActiveAudio, scenes: previewSceneConfig, captions: transcription?.words ?? [], theme: themeConfig }}
@@ -486,7 +489,7 @@ type PipelineStage =
             </div> 
 
             {/* Third Column: Scene / Theme Editor Panel (420px width) */}
-            <div className="w-full xl:w-[calc(420px+5.5rem+max(0px,100vw-1700px))] shrink-0 bg-[#1e1e1e] rounded-lg border border-neutral-800 p-4 flex flex-col h-full overflow-y-auto">
+            <div className="w-full xl:w-[calc(420px+5.5rem+max(0px,100vw-1700px))] flex-[2_1_0%] xl:flex-none min-h-0 xl:h-full bg-[#1e1e1e] rounded-lg border border-neutral-800 p-4 flex flex-col overflow-y-auto">
               <div className="flex border border-neutral-800 mb-3 p-1 bg-[#141414] rounded-md shrink-0">
                 <button
                   onClick={() => setRightPanelTab("scene")}

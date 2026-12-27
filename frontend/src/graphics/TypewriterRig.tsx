@@ -9,7 +9,6 @@ type Props = {
   fontSize?: number;
   fontFamily?: string;
   textColor?: string;
-  backgroundColor?: string;
   cursorColor?: string;
   durationInFrames?: number;
 };
@@ -21,7 +20,6 @@ export const TypewriterRig: React.FC<Props> = ({
   fontSize = 36,
   fontFamily = 'calibri, sans-serif',
   textColor = '#333',
-  backgroundColor = '#f5f5f5',
   cursorColor = '#333',
   durationInFrames = 120, // 💡 Default reference total running sequence size
 }) => {
@@ -80,7 +78,6 @@ export const TypewriterRig: React.FC<Props> = ({
         style={{
           width: boxWidth,
           height: boxHeight,
-          backgroundColor,
           borderRadius: 8,
           border: '1px solid #ccc',
           display: 'flex',

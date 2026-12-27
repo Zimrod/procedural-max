@@ -22,7 +22,6 @@ type Props = {
   // System theme fallback injections
   textColor?: string;
   accentColor?: string;
-  backgroundColor?: string;
   fontFamily?: string;
   durationInFrames?: number;
 };
@@ -39,7 +38,6 @@ export const GeometricQuoteRig: React.FC<Props> = ({
 
   textColor = "#0f172a",
   accentColor = "#2563eb",
-  backgroundColor = "transparent",
   fontFamily = "Ubuntu",
   durationInFrames = 90, // 💡 Default reference total layout frame duration window
 }) => {
@@ -94,7 +92,6 @@ export const GeometricQuoteRig: React.FC<Props> = ({
       style={{
         width,
         height,
-        backgroundColor,
         fontFamily,
         display: "flex",
         justifyContent: "center",

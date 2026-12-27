@@ -30,7 +30,6 @@ type Props = {
   labelFontSize?: number;
   legendFontSize?: number;
   fontFamily?: string;
-  backgroundColor?: string;
 };
 
 const DEFAULT_COLORS = [
@@ -111,7 +110,6 @@ export const MultiLineChartRig: React.FC<Props> = ({
   labelFontSize = 20,
   legendFontSize = 18,
   fontFamily = 'sans-serif',
-  backgroundColor = 'transparent',
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -179,7 +177,7 @@ export const MultiLineChartRig: React.FC<Props> = ({
   }
 
   return (
-    <svg width={width} height={height} style={{ backgroundColor }}>
+    <svg width={width} height={height}>
       <path
         d={`M ${startX} ${startY} L ${startX} ${endY} L ${endX} ${endY}`}
         fill="none"

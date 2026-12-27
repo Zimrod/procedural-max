@@ -22,7 +22,6 @@ type RigProps = {
   readonly logoFileOrUrl: string;      // 💡 Takes "logo.svg" OR a full dynamic uploaded URL string
   readonly logoWidth?: number;         
   readonly particleSpacing?: number;   
-  readonly backgroundColor?: string;
   readonly startFrameOffset?: number;
   readonly durationInFrames?: number;  
 };
@@ -31,7 +30,6 @@ export const CanvasParticleLogoAssemblyRig: React.FC<RigProps> = ({
   logoFileOrUrl = "logo.svg", // Default fallback asset
   logoWidth = 600,
   particleSpacing = 2, 
-  backgroundColor = "#dde9ff",
   startFrameOffset = 10,
   durationInFrames = 120,
 }) => {
@@ -168,7 +166,7 @@ export const CanvasParticleLogoAssemblyRig: React.FC<RigProps> = ({
   }, [frame, imageLoaded, particles, width, height, logoDimensions, startFrameOffset, durationInFrames, particleSpacing]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor }}>
+    <AbsoluteFill>
       <canvas
         ref={canvasRef}
         width={width}

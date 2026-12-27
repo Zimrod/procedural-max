@@ -7,6 +7,49 @@ import type {
 export type WidgetCategory = TaxonomyWidgetCategory;
 export type WidgetType = TaxonomyWidgetType;
 
+export type WidgetKeyframeField = {
+  key: string;
+  label: string;
+  kind: 'number' | 'range' | 'palette';
+  defaultValue?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  sourceKey?: string;
+};
+
+export type WidgetKeyframeCapability = {
+  key: string;
+  tab: 'properties' | 'colors';
+  label: string;
+  description?: string;
+  showSeconds?: boolean;
+  fields: WidgetKeyframeField[];
+};
+
+export type WidgetParentingCapability = {
+  parentIdKey: string;
+  parentModeKey: string;
+  parentKeyframesKey: string;
+};
+
+export type WidgetTransformCapability = {
+  keyframesKey: string;
+  baseProps?: Partial<Record<'x' | 'y' | 'scaleX' | 'scaleY' | 'rotateDeg' | 'opacity' | 'scale', string>>;
+  keyframeProps?: Partial<Record<'x' | 'y' | 'scaleX' | 'scaleY' | 'rotateDeg' | 'opacity', string>>;
+  positionMode?: 'pixels' | 'percent';
+  applyMode?: 'rig' | 'wrapper';
+  defaults?: Partial<{ x: number; y: number; scaleX: number; scaleY: number; rotateDeg: number; opacity: number }>;
+};
+
+export type WidgetAnimationCapabilities = {
+  /** Every registered widget receives the same animation capability contract. */
+  keyframes: WidgetKeyframeCapability[];
+  transform: WidgetTransformCapability;
+  parenting: WidgetParentingCapability;
+  hiddenPropertyKeys?: string[];
+};
+
 export type WidgetRegistryEntry = {
   category: WidgetCategory;
   isSubmission?: boolean;
@@ -19,6 +62,7 @@ export type WidgetRegistryEntry = {
   previewFileName?: string;
   defaultProps: Record<string, any>;
   editorFields: WidgetEditorField[];
+  animation?: WidgetAnimationCapabilities;
   buildFallbackProps: (params: {
     shortSummary: string;
     extractedData?: Record<string, any>;
@@ -89,7 +133,16 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
     bestFor: ['product comparison', 'monthly revenue', 'categorical benchmarks'],
     avoidFor: ['text heavy narration'],
     previewFileName: 'bar_chart.mp4',
-    defaultProps: { data: PLACEHOLDER_CATEGORY_DATA },
+    defaultProps: { data: PLACEHOLDER_CATEGORY_DATA, barColorKeyframes: [], barTransformKeyframes: [], transformKeyframes: [], parentId: '', parentMode: 'all', parentKeyframes: [] },
+    animation: {
+      keyframes: [
+        { key: 'barColorKeyframes', tab: 'colors', label: 'Bar Color Keyframes', description: 'Colours interpolate between absolute timeline frames.', fields: [{ key: 'colors', label: 'Colours', kind: 'palette', sourceKey: 'barColors' }] },
+        { key: 'barTransformKeyframes', tab: 'colors', label: 'Bar Transform Keyframes', description: 'Animates the complete chart canvas, including opacity.', fields: [{ key: 'scaleX', label: 'Scale X', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'scaleY', label: 'Scale Y', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'x', label: 'X', kind: 'range', defaultValue: 0, min: -1000, max: 1000, step: 1 }, { key: 'y', label: 'Y', kind: 'range', defaultValue: 0, min: -1000, max: 1000, step: 1 }, { key: 'opacity', label: 'Opacity', kind: 'range', defaultValue: 1, min: 0, max: 1, step: 0.05 }] },
+      ],
+      transform: { keyframesKey: 'transformKeyframes', applyMode: 'wrapper', baseProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' }, keyframeProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' }, positionMode: 'pixels', defaults: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 } },
+      parenting: { parentIdKey: 'parentId', parentModeKey: 'parentMode', parentKeyframesKey: 'parentKeyframes' },
+      hiddenPropertyKeys: ['legacyChartLabels'],
+    },
     editorFields: [
       field('data', 'Chart Data', 'json'),
       field('barColors', 'Bar Colors', 'array'),
@@ -371,6 +424,15 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
       textToAnimate: (text || shortSummary).substring(0, 15),
     }),
   },
+  SLIDING_WORD_MASK: {
+    category: 'TEXT_TYPOGRAPHY',
+    intents: ['CORE_THESIS'],
+    purpose: 'Reveal a sequence of words inside a masked text layout.',
+    bestFor: ['editorial masking', 'animated titles'],
+    defaultProps: {},
+    editorFields: [],
+    buildFallbackProps: ({ text, shortSummary }) => ({ wordsToCycle: [text || shortSummary || 'Text'] }),
+  },
   SEQUENTIAL_ELASTIC_TEXT: {
     category: 'TEXT_TYPOGRAPHY',
     intents: ['CORE_THESIS', 'STATUS_BADGE'],
@@ -420,6 +482,24 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
         .filter(Boolean);
       return { items: items.length > 1 ? items : [shortSummary || 'KEY TAKEAWAYS'] };
     },
+  },
+  GEOMETRIC_QUOTE: {
+    category: 'TEXT_TYPOGRAPHY',
+    intents: ['CORE_THESIS'],
+    purpose: 'Frame a quote with geometric accents.',
+    bestFor: ['testimonials', 'quotes'],
+    defaultProps: {},
+    editorFields: [],
+    buildFallbackProps: ({ text, shortSummary }) => ({ quoteText: text || shortSummary }),
+  },
+  GRID_PRINCIPLES: {
+    category: 'TEXT_TYPOGRAPHY',
+    intents: ['CORE_THESIS'],
+    purpose: 'Arrange principles in an animated card grid.',
+    bestFor: ['company values', 'principle grids'],
+    defaultProps: {},
+    editorFields: [],
+    buildFallbackProps: ({ text, shortSummary }) => ({ sectionTitle: text || shortSummary }),
   },
   COUNTRY_DROP_PIN: {
     category: 'GEOGRAPHY',
@@ -498,6 +578,12 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
     avoidFor: ['data visualization', 'text-heavy narration'],
     previewFileName: 'pallet.svg',
     defaultProps: { x: 400, y: 400, scale: 1, rotateDeg: 0, opacity: 1, parentId: '', parentMode: 'all', parentKeyframes: [], transformKeyframes: [] },
+    animation: {
+      keyframes: [{ key: 'transformKeyframes', tab: 'properties', label: 'Transform Keyframes', description: 'Animate position, scale, rotation, and opacity at absolute timeline frames.', fields: [{ key: 'x', label: 'X', kind: 'range', defaultValue: 400, min: -1000, max: 1000, step: 1 }, { key: 'y', label: 'Y', kind: 'range', defaultValue: 400, min: -1000, max: 1000, step: 1 }, { key: 'scaleX', label: 'Scale X', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'scaleY', label: 'Scale Y', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'rotateDeg', label: 'Rotation', kind: 'range', defaultValue: 0, min: -360, max: 360, step: 1 }, { key: 'opacity', label: 'Opacity', kind: 'range', defaultValue: 1, min: 0, max: 1, step: 0.05 }] }],
+      transform: { keyframesKey: 'transformKeyframes', applyMode: 'rig', baseProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', scale: 'scale', rotateDeg: 'rotateDeg', opacity: 'opacity' }, keyframeProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' }, positionMode: 'pixels', defaults: { x: 400, y: 400, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 } },
+      parenting: { parentIdKey: 'parentId', parentModeKey: 'parentMode', parentKeyframesKey: 'parentKeyframes' },
+      hiddenPropertyKeys: ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotateDeg', 'opacity'],
+    },
     editorFields: [
       field('x', 'X Position', 'number', undefined, 400),
       field('y', 'Y Position', 'number', undefined, 400),
@@ -529,6 +615,12 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
     avoidFor: ['data visualization', 'text-heavy narration'],
     previewFileName: 'oil_drum.svg',
     defaultProps: { x: 400, y: 400, scale: 1, rotateDeg: 0, opacity: 1, parentId: '', parentMode: 'all', parentKeyframes: [], transformKeyframes: [] },
+    animation: {
+      keyframes: [{ key: 'transformKeyframes', tab: 'properties', label: 'Transform Keyframes', description: 'Animate position, scale, rotation, and opacity at absolute timeline frames.', fields: [{ key: 'x', label: 'X', kind: 'range', defaultValue: 400, min: -1000, max: 1000, step: 1 }, { key: 'y', label: 'Y', kind: 'range', defaultValue: 400, min: -1000, max: 1000, step: 1 }, { key: 'scaleX', label: 'Scale X', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'scaleY', label: 'Scale Y', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 }, { key: 'rotateDeg', label: 'Rotation', kind: 'range', defaultValue: 0, min: -360, max: 360, step: 1 }, { key: 'opacity', label: 'Opacity', kind: 'range', defaultValue: 1, min: 0, max: 1, step: 0.05 }] }],
+      transform: { keyframesKey: 'transformKeyframes', applyMode: 'rig', baseProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', scale: 'scale', rotateDeg: 'rotateDeg', opacity: 'opacity' }, keyframeProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' }, positionMode: 'pixels', defaults: { x: 400, y: 400, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 } },
+      parenting: { parentIdKey: 'parentId', parentModeKey: 'parentMode', parentKeyframesKey: 'parentKeyframes' },
+      hiddenPropertyKeys: ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotateDeg', 'opacity'],
+    },
     editorFields: [
       field('x', 'X Position', 'number', undefined, 400),
       field('y', 'Y Position', 'number', undefined, 400),
@@ -559,7 +651,13 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
     bestFor: ['warehouse scenes', 'logistics', 'material handling', 'loading and unloading', 'forklift motion'],
     avoidFor: ['data visualization', 'text-heavy narration'],
     previewFileName: 'forklift.mp4',
-    defaultProps: { distanceCovered: 0, forkPosition: 0, invertDirection: false, positionX: 50, positionY: 50, scale: 0.6, forkliftKeyframes: [] },
+    defaultProps: { distanceCovered: 0, forkPosition: 0, invertDirection: false, positionX: 50, positionY: 50, scale: 0.6, forkliftKeyframes: [], parentId: '', parentMode: 'all', parentKeyframes: [] },
+    animation: {
+      keyframes: [{ key: 'forkliftKeyframes', tab: 'properties', label: 'Forklift Keyframes', description: 'All forklift sliders are authored at absolute timeline frames.', showSeconds: true, fields: [{ key: 'distanceCovered', label: 'Distance %', kind: 'range', defaultValue: 0, min: 0, max: 100, step: 1 }, { key: 'forkPosition', label: 'Fork height', kind: 'range', defaultValue: 0, min: 0, max: 1, step: 0.1 }, { key: 'positionX', label: 'Position X %', kind: 'range', defaultValue: 0, min: 0, max: 100, step: 1 }, { key: 'positionY', label: 'Position Y %', kind: 'range', defaultValue: 50, min: 0, max: 100, step: 1 }, { key: 'scale', label: 'Scale', kind: 'range', defaultValue: 0.6, min: 0.1, max: 2, step: 0.05 }] }],
+      transform: { keyframesKey: 'forkliftKeyframes', applyMode: 'rig', baseProps: { x: 'positionX', y: 'positionY', scaleX: 'scale', scaleY: 'scale', scale: 'scale', rotateDeg: 'rotateDeg', opacity: 'opacity' }, keyframeProps: { x: 'positionX', y: 'positionY', scaleX: 'scale', scaleY: 'scale', rotateDeg: 'rotateDeg', opacity: 'opacity' }, positionMode: 'percent', defaults: { x: 400, y: 400, scaleX: 0.6, scaleY: 0.6, rotateDeg: 0, opacity: 1 } },
+      parenting: { parentIdKey: 'parentId', parentModeKey: 'parentMode', parentKeyframesKey: 'parentKeyframes' },
+      hiddenPropertyKeys: ['distanceCovered', 'forkPosition', 'invertDirection', 'positionX', 'positionY', 'scale'],
+    },
     editorFields: [
       field('distanceCovered', 'Distance Covered (%)', 'range', undefined, 0, 0, 100, 1),
       field('forkPosition', 'Fork Height', 'range', undefined, 0, 0, 1, 0.1),
@@ -581,6 +679,132 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetRegistryEntry>> = 
   },
 };
 
+widgetRegistry.GLASS_PHONE_3D = {
+  category: 'SAAS',
+  intents: ['SINGLE_METRIC', 'CORE_THESIS'],
+  purpose: 'Showcase an app screen or metric on a translucent 3D smartphone.',
+  bestFor: ['SaaS product demos', 'mobile apps', 'KPI presentations'],
+  defaultProps: {
+    title: 'Your product, in focus',
+    metric: '98.4%',
+    subtitle: 'Performance at a glance',
+    glassTint: '#d8f3ff',
+    accentColor: '#10b981',
+    startRotationY: -28,
+    endRotationY: 16,
+    tiltX: -6,
+    scale: 1,
+    floatIntensity: 0.06,
+    entranceStyle: 'spring-up',
+  },
+  editorFields: [
+    field('title', 'Title', 'text'),
+    field('metric', 'Metric', 'text'),
+    field('subtitle', 'Subtitle', 'text'),
+    field('glassTint', 'Glass Tint', 'color'),
+    field('accentColor', 'Accent Color', 'color'),
+    field('backgroundColor', 'Background Color', 'color'),
+    field('screenImageUrl', 'Screen Image URL', 'text'),
+    field('startRotationY', 'Start Rotation Y (°)', 'number'),
+    field('endRotationY', 'End Rotation Y (°)', 'number'),
+    field('tiltX', 'Tilt X (°)', 'number'),
+    field('scale', 'Phone Scale', 'number'),
+    field('floatIntensity', 'Float Intensity', 'number'),
+    field('entranceStyle', 'Entrance Style', 'select', ['spring-up', 'spin-in', 'fade-tilt']),
+  ],
+  buildFallbackProps: ({ text, shortSummary, extractedData }) => ({
+    title: text || shortSummary || 'Your product, in focus',
+    metric: extractedData?.metric ?? '98.4%',
+    subtitle: shortSummary || 'Performance at a glance',
+  }),
+};
+
+// Shared capability defaults. The registry normalizer below ensures every
+// widget exposes the same animation object shape while retaining widget-specific
+// channels and rig adapters where they already exist.
+const UNIVERSAL_TRANSFORM: WidgetTransformCapability = {
+  keyframesKey: 'transformKeyframes',
+  applyMode: 'wrapper',
+  baseProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' },
+  keyframeProps: { x: 'x', y: 'y', scaleX: 'scaleX', scaleY: 'scaleY', rotateDeg: 'rotateDeg', opacity: 'opacity' },
+  positionMode: 'pixels',
+  defaults: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 },
+};
+
+const UNIVERSAL_TRANSFORM_KEYFRAMES: WidgetKeyframeCapability = {
+  key: 'transformKeyframes',
+  tab: 'properties',
+  label: 'Transform Keyframes',
+  description: 'Animate X/Y pixel offsets from canvas centre, scale, rotation and opacity at absolute timeline frames.',
+  fields: [
+    { key: 'x', label: 'X', kind: 'range', defaultValue: 0, min: -1000, max: 1000, step: 1 },
+    { key: 'y', label: 'Y', kind: 'range', defaultValue: 0, min: -1000, max: 1000, step: 1 },
+    { key: 'scaleX', label: 'Scale X', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 },
+    { key: 'scaleY', label: 'Scale Y', kind: 'range', defaultValue: 1, min: 0.1, max: 3, step: 0.05 },
+    { key: 'rotateDeg', label: 'Rotation', kind: 'range', defaultValue: 0, min: -360, max: 360, step: 1 },
+    { key: 'opacity', label: 'Opacity', kind: 'range', defaultValue: 1, min: 0, max: 1, step: 0.05 },
+  ],
+};
+
+const UNIVERSAL_PARENTING: WidgetParentingCapability = {
+  parentIdKey: 'parentId',
+  parentModeKey: 'parentMode',
+  parentKeyframesKey: 'parentKeyframes',
+};
+
+for (const entry of Object.values(widgetRegistry)) {
+  if (!entry) continue;
+
+  const existingAnimation = entry.animation;
+  const hasWidgetTransform = Boolean(existingAnimation?.transform);
+  const keyframes = [...(existingAnimation?.keyframes ?? [])];
+
+  // Widgets without a rig-specific transform adapter get the shared wrapper
+  // transform channel. Industrial adapters retain their existing channels.
+  if (!hasWidgetTransform && !keyframes.some((item) => item.key === UNIVERSAL_TRANSFORM_KEYFRAMES.key)) {
+    keyframes.push(UNIVERSAL_TRANSFORM_KEYFRAMES);
+  }
+
+  entry.animation = {
+    keyframes,
+    transform: existingAnimation?.transform ?? UNIVERSAL_TRANSFORM,
+    parenting: existingAnimation?.parenting ?? UNIVERSAL_PARENTING,
+    ...(existingAnimation?.hiddenPropertyKeys ? { hiddenPropertyKeys: existingAnimation.hiddenPropertyKeys } : {}),
+  };
+
+  // Only add universal storage props to widgets that use the wrapper adapter;
+  // specialised rigs keep their existing prop contract.
+  if (!hasWidgetTransform) {
+    entry.defaultProps = {
+      ...entry.defaultProps,
+      transformKeyframes: [],
+      parentId: '',
+      parentMode: 'all',
+      parentKeyframes: [],
+    };
+  }
+}
+
 export function getWidgetDefinition(widget: string) {
   return widgetRegistry[widget as WidgetType];
+}
+
+export function supportsSharedTransform(widget: string) {
+  const entry = getWidgetDefinition(widget);
+  return (entry?.category === 'TEXT_TYPOGRAPHY' || entry?.category === 'DATA_REPORTING' || entry?.category === 'SAAS') &&
+    entry.animation?.transform.applyMode === 'wrapper';
+}
+
+export function getManagedEditorPropKeys(entry?: WidgetRegistryEntry): string[] {
+  const animation = entry?.animation;
+  if (!animation) return [];
+  return [
+    ...(animation.hiddenPropertyKeys ?? []),
+    ...animation.keyframes.map((item) => item.key),
+    animation.transform.keyframesKey,
+    animation.parenting.parentIdKey,
+    animation.parenting.parentModeKey,
+    animation.parenting.parentKeyframesKey,
+    ...Object.values(animation.transform.baseProps ?? {}).filter((key): key is string => Boolean(key)),
+  ];
 }

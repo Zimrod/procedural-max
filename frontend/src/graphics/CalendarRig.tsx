@@ -64,7 +64,6 @@ export const CalendarRig: React.FC<Props> = ({
     <div
       style={{
         width,
-        backgroundColor: "#ffffff",
         borderRadius: 24,
         padding: 32,
         boxShadow: "0 20px 40px rgba(0, 0, 0, 0.1)",

@@ -22,7 +22,6 @@ type Props = {
   labelColor?: string;
   labelFontSize?: number;
   fontFamily?: string;
-  backgroundColor?: string;
 };
 
 const DEFAULT_POINT_COLORS = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#F0A07C', '#B0A8B9'];
@@ -100,7 +99,6 @@ export const LineChartRig: React.FC<Props> = ({
   labelColor = '#7f7f7f',
   labelFontSize = 20,
   fontFamily = 'sans-serif',
-  backgroundColor = 'transparent',
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -165,7 +163,7 @@ export const LineChartRig: React.FC<Props> = ({
   const formatValue = (v: number) => (Number.isInteger(v) ? v.toString() : v.toFixed(1));
 
   return (
-    <svg width={width} height={height} style={{ backgroundColor }}>
+    <svg width={width} height={height}>
       <path
         d={`M ${startX} ${startY} L ${startX} ${endY} L ${endX} ${endY}`}
         fill="none"

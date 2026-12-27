@@ -12,7 +12,6 @@ type Props = {
   fontWeight?: number;
   
   // Standardized Theme Color Properties
-  backgroundColor?: string;
   textColor?: string;
   highlightColor?: string;
   durationInFrames?: number;
@@ -62,7 +61,6 @@ export const TextAnimationsWordHighlight: React.FC<Props> = ({
   highlightWord = 'Remotion',
   fontSize = 72,
   fontWeight = 700,
-  backgroundColor = '#ffffff',
   textColor = '#000000',
   highlightColor = '#A7C7E7',
   durationInFrames = 90,
@@ -102,7 +100,6 @@ export const TextAnimationsWordHighlight: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         alignItems: 'center',
         justifyContent: 'center',
         fontFamily,

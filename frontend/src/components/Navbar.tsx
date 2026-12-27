@@ -45,11 +45,11 @@ export function Navbar({ renders = [] }: NavbarProps) {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 w-full border-b border-neutral-800 bg-[#141414]/90 backdrop-blur-md px-4 sm:px-6">
-        <div className="mx-auto flex h-14 max-w-[1700px] items-center justify-between gap-4">
+      <nav className="sticky top-0 z-50 w-full shrink-0 border-b border-neutral-800 bg-[#141414]/90 backdrop-blur-md px-4 sm:px-6">
+        <div className="mx-auto flex h-7 max-w-[1700px] items-center justify-between gap-4">
           
           {/* Logo */}
-          <a href="/" className="font-black text-white tracking-tighter text-xl uppercase">
+          <a href="/" className="font-black text-white tracking-tighter text-sm leading-none uppercase">
             Journey<span className="text-zinc-500">18</span>Miles
           </a>
 
@@ -63,7 +63,7 @@ export function Navbar({ renders = [] }: NavbarProps) {
                   setShowUserMenu(false);
                   setShowDownloads(!showDownloads);
                 }}
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors relative"
+                className="flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors relative"
               >
                 <Download size={14} className="text-emerald-400" />
                 <span>Downloads</span>
@@ -142,7 +142,7 @@ export function Navbar({ renders = [] }: NavbarProps) {
                     setShowDownloads(false);
                     setShowUserMenu(!showUserMenu);
                   }}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:text-white hover:bg-zinc-800 transition-all border border-zinc-800/80 bg-zinc-900/50"
+                  className="flex h-6 items-center gap-2 rounded-lg px-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-zinc-800 transition-all border border-zinc-800/80 bg-zinc-900/50"
                 >
                   <User size={15} className="text-zinc-400" />
                   <span className="font-semibold text-zinc-200">
@@ -151,11 +151,11 @@ export function Navbar({ renders = [] }: NavbarProps) {
 
                   {/* Quick Credit Badges */}
                   <div className="flex items-center gap-1.5 ml-1">
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-full">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 rounded-full">
                       <Sparkles size={10} />
                       {aiCredits} AI
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-2 py-0.5 rounded-full">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-2 rounded-full">
                       <Clapperboard size={10} />
                       {renderCredits} Renders
                     </span>
@@ -164,7 +164,7 @@ export function Navbar({ renders = [] }: NavbarProps) {
               ) : (
                 <button
                   onClick={() => setIsAuthModalOpen(true)}
-                  className="flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
+                  className="flex h-6 items-center gap-2 rounded-lg px-3 text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
                 >
                   <User size={14} />
                   <span>Log in</span>
@@ -215,17 +215,17 @@ export function Navbar({ renders = [] }: NavbarProps) {
 
           {/* Mobile Hamburger */}
           <button
-            className="lg:hidden text-white p-1 hover:text-zinc-300 transition-colors"
+            className="lg:hidden text-white p-0.5 hover:text-zinc-300 transition-colors"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle Menu"
           >
-            {isOpen ? <X size={22} /> : <Menu size={22} />}
+            {isOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
 
         {/* Mobile Menu */}
         {isOpen && (
-          <div className="lg:hidden border-t border-zinc-800 bg-zinc-950 py-4 px-4 space-y-4">
+          <div className="absolute inset-x-0 top-full lg:hidden max-h-[calc(100vh-1.75rem)] overflow-y-auto border-t border-zinc-800 bg-zinc-950 py-4 px-4 space-y-4 shadow-xl">
             {user ? (
               <div className="space-y-3">
                 <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800">

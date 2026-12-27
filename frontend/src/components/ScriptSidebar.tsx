@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent } from "react";
+import { ChangeEvent, useState } from "react";
 
 type PipelineStage =
   | "idle"
@@ -57,12 +57,21 @@ export function ScriptSidebar({
   pipelineResult, currentActiveScript, handleGenerateScript, handleFileUpload,
   handleGenerateVoiceover, handleRenderAnimation, onOpenDashboard, pipelineStage, pipelineError,
 }: ScriptSidebarProps) {
+  // Sub-tab states
+  const [aiPromptSubTab, setAiPromptSubTab] = useState<"without-bg" | "with-bg">("without-bg");
+  const [includeWidgetsInAiBg, setIncludeWidgetsInAiBg] = useState(true);
+  const [aiVideoPrompt, setAiVideoPrompt] = useState("");
+
+  const [customScriptSubTab, setCustomScriptSubTab] = useState<"without-bg" | "with-bg">("without-bg");
+  const [hasCustomVideoVoiceover, setHasCustomVideoVoiceover] = useState(false);
+
+  const [uploadAudioSubTab, setUploadAudioSubTab] = useState<"without-bg" | "with-ai-video" | "with-custom-video">("without-bg");
+
   const isScriptLoading = activeLoading === "script";
   const isVoiceoverLoading = activeLoading === "generating_audio" || activeLoading === "assembling_scenes" || activeLoading === "voiceover";
   const isUploadLoading = activeLoading === "uploading_audio" || activeLoading === "transcribing";
   const isAnimationLoading = activeLoading === "animation" || activeLoading === "rendering";
 
-  // Dynamic progress text helper for the status banner
   const getStatusBannerText = () => {
     switch (activeLoading) {
       case "script":
@@ -103,8 +112,8 @@ export function ScriptSidebar({
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex border border-neutral-800 mb-4 p-1 bg-[#141414] rounded-md text-center">
+      {/* Main Tabs */}
+      <div className="flex border border-neutral-800 mb-3 p-1 bg-[#141414] rounded-md text-center">
         {(["generate", "custom-script", "upload-voiceover"] as const).map((tab) => (
           <button
             key={tab}
@@ -122,6 +131,43 @@ export function ScriptSidebar({
       {/* AI Prompt Tab */}
       {leftTab === "generate" && (
         <div className="space-y-3">
+          <div className="flex border border-neutral-800 p-0.5 bg-[#141414] rounded-md text-center">
+            <button
+              onClick={() => setAiPromptSubTab("without-bg")}
+              className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${aiPromptSubTab === "without-bg" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              Without Background Video
+            </button>
+            <button
+              onClick={() => setAiPromptSubTab("with-bg")}
+              className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${aiPromptSubTab === "with-bg" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              With Background Video
+            </button>
+          </div>
+
+          {aiPromptSubTab === "with-bg" && (
+            <div className="rounded-xl border border-neutral-800 bg-[#141414] p-3 space-y-2">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">AI Background Video Prompt</label>
+              <input
+                type="text"
+                value={aiVideoPrompt}
+                onChange={(e) => setAiVideoPrompt(e.target.value)}
+                placeholder="e.g., Cinematic drone flight over lithium mines..."
+                className="w-full p-2.5 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-100 placeholder:text-neutral-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeWidgetsInAiBg}
+                  onChange={(e) => setIncludeWidgetsInAiBg(e.target.checked)}
+                  className="rounded border-neutral-700 bg-neutral-900 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="text-[10px] font-medium text-neutral-300">Include Widgets over Video</span>
+              </label>
+            </div>
+          )}
+
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Conceptual Prompt Idea</label>
             <textarea
@@ -129,7 +175,7 @@ export function ScriptSidebar({
               onChange={(e) => setPrompt(e.target.value)}
               disabled={activeLoading !== null}
               placeholder="Describe the type of script you want created..."
-              className="w-full min-h-[80px] p-3 bg-[#141414] border border-neutral-800 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-neutral-100 placeholder:text-neutral-600 resize-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[70px] p-3 bg-[#141414] border border-neutral-800 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-neutral-100 placeholder:text-neutral-600 resize-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
           <button
@@ -148,7 +194,7 @@ export function ScriptSidebar({
                 value={aiScript}
                 onChange={(e) => setAiScript(e.target.value)}
                 disabled={activeLoading !== null}
-                className="w-full min-h-[120px] p-3 bg-[#141414] border border-emerald-900/60 rounded-xl text-xs font-mono focus:outline-none text-neutral-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-[100px] p-3 bg-[#141414] border border-emerald-900/60 rounded-xl text-xs font-mono focus:outline-none text-neutral-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
           )}
@@ -164,6 +210,41 @@ export function ScriptSidebar({
       {/* Custom Script Tab */}
       {leftTab === "custom-script" && (
         <div className="space-y-3">
+          <div className="flex border border-neutral-800 p-0.5 bg-[#141414] rounded-md text-center">
+            <button
+              onClick={() => setCustomScriptSubTab("without-bg")}
+              className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${customScriptSubTab === "without-bg" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              Without Background Video
+            </button>
+            <button
+              onClick={() => setCustomScriptSubTab("with-bg")}
+              className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${customScriptSubTab === "with-bg" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              With Background Video
+            </button>
+          </div>
+
+          {customScriptSubTab === "with-bg" && (
+            <div className="rounded-xl border border-neutral-800 bg-[#141414] p-3 space-y-2.5">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">Upload Custom Video</label>
+              <input
+                type="file"
+                accept="video/*"
+                className="w-full text-xs text-neutral-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-800 file:text-neutral-200 hover:file:bg-neutral-700 cursor-pointer"
+              />
+              <label className="flex items-center gap-2 pt-1 cursor-pointer border-t border-neutral-800/80 pt-2">
+                <input
+                  type="checkbox"
+                  checked={hasCustomVideoVoiceover}
+                  onChange={(e) => setHasCustomVideoVoiceover(e.target.checked)}
+                  className="rounded border-neutral-700 bg-neutral-900 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="text-[10px] font-medium text-neutral-300">Video has Voiceover (Skip Generate Voiceover stage)</span>
+              </label>
+            </div>
+          )}
+
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Custom Script Track</label>
             <textarea
@@ -171,7 +252,7 @@ export function ScriptSidebar({
               onChange={(e) => setCustomScript(e.target.value)}
               disabled={activeLoading !== null}
               placeholder="Paste your script directly here..."
-              className="w-full min-h-[160px] p-3 bg-[#141414] border border-neutral-800 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[140px] p-3 bg-[#141414] border border-neutral-800 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
           {customAudioUrl && (
@@ -186,6 +267,43 @@ export function ScriptSidebar({
       {/* Upload Voiceover Tab */}
       {leftTab === "upload-voiceover" && (
         <div className="space-y-3">
+          <div className="flex border border-neutral-800 p-0.5 bg-[#141414] rounded-md text-center">
+            <button
+              onClick={() => setUploadAudioSubTab("without-bg")}
+              className={`flex-1 py-1 text-[8.5px] font-bold uppercase tracking-tight rounded transition-all ${uploadAudioSubTab === "without-bg" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              Without Video
+            </button>
+            <button
+              onClick={() => setUploadAudioSubTab("with-ai-video")}
+              className={`flex-1 py-1 text-[8.5px] font-bold uppercase tracking-tight rounded transition-all ${uploadAudioSubTab === "with-ai-video" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              AI Video BG
+            </button>
+            <button
+              onClick={() => setUploadAudioSubTab("with-custom-video")}
+              className={`flex-1 py-1 text-[8.5px] font-bold uppercase tracking-tight rounded transition-all ${uploadAudioSubTab === "with-custom-video" ? "bg-neutral-800 text-white" : "text-neutral-400 hover:text-neutral-200"}`}
+            >
+              Custom Video BG
+            </button>
+          </div>
+
+          {uploadAudioSubTab === "with-ai-video" && (
+            <div className="rounded-xl border border-neutral-800 bg-[#141414] p-2.5">
+              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-1">AI Video Prompt</span>
+              <input type="text" placeholder="Prompt for AI background video..." className="w-full p-2 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-100" />
+              <p className="text-[9px] text-neutral-500 mt-1">Any embedded video audio/voiceover will be muted.</p>
+            </div>
+          )}
+
+          {uploadAudioSubTab === "with-custom-video" && (
+            <div className="rounded-xl border border-neutral-800 bg-[#141414] p-2.5 space-y-1">
+              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Upload Background Video</span>
+              <input type="file" accept="video/*" className="w-full text-xs text-neutral-400 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-neutral-800 file:text-neutral-200" />
+              <p className="text-[9px] text-neutral-500">Any embedded video audio/voiceover will be muted.</p>
+            </div>
+          )}
+
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Upload Audio File (.mp3, .wav, .m4a)</label>
             <label
@@ -224,27 +342,20 @@ export function ScriptSidebar({
               value={uploadedScript}
               onChange={(e) => setUploadedScript(e.target.value)}
               disabled={activeLoading !== null}
-              className="w-full min-h-[120px] p-3 bg-[#141414] border border-emerald-900/60 rounded-xl text-xs font-mono text-neutral-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[100px] p-3 bg-[#141414] border border-emerald-900/60 rounded-xl text-xs font-mono text-neutral-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
         </div>
       )}
 
       {/* Action Area & Status Banner */}
-      <div className="mt-5 pt-4 border-t border-neutral-800 space-y-2.5">
-        {/* Step 2 / Step 3 Pipeline Status */}
+      <div className="mt-4 pt-3 border-t border-neutral-800 space-y-2">
         {pipelineStage === "generating_audio" && (
           <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Spinner colorClass="text-blue-400 shrink-0" />
-              <span className="text-[11px] font-bold text-blue-300">
-                Generating voiceover...
-              </span>
+              <span className="text-[11px] font-bold text-blue-300">Generating voiceover...</span>
             </div>
-            <p className="mt-1.5 pl-6 text-[10px] leading-relaxed text-neutral-400">
-              Creating the voiceover for your script. Please wait while the
-              audio track is generated.
-            </p>
           </div>
         )}
 
@@ -252,15 +363,8 @@ export function ScriptSidebar({
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Spinner colorClass="text-amber-400 shrink-0" />
-              <span className="text-[11px] font-bold text-amber-300">
-                Compiling scenes...
-              </span>
+              <span className="text-[11px] font-bold text-amber-300">Compiling scenes...</span>
             </div>
-            <p className="mt-1.5 pl-6 text-[10px] leading-relaxed text-neutral-400">
-              Your voiceover is ready. The backend is now building the scene
-              structure and matching the appropriate widgets. Step 3 will
-              become available when this finishes.
-            </p>
           </div>
         )}
 
@@ -268,81 +372,43 @@ export function ScriptSidebar({
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-              <span className="text-[11px] font-bold text-emerald-300">
-                Animation preparation complete
-              </span>
+              <span className="text-[11px] font-bold text-emerald-300">Animation preparation complete</span>
             </div>
-            <p className="mt-1.5 pl-[18px] text-[10px] leading-relaxed text-neutral-400">
-              Your voiceover and scenes are ready. You can now generate the
-              animation.
-            </p>
           </div>
         )}
 
         {pipelineStage === "error" && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3">
-            <div className="text-[11px] font-bold text-red-300">
-              Animation preparation failed
-            </div>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-400">
-              {pipelineError || "Something went wrong while preparing the animation."}
-            </p>
+            <div className="text-[11px] font-bold text-red-300">Animation preparation failed</div>
+            <p className="mt-1 text-[10px] text-neutral-400">{pipelineError || "Something went wrong."}</p>
           </div>
         )}
 
-        {statusText &&
-          !["generating_audio", "compiling_scenes", "ready", "error"].includes(
-            pipelineStage
-          ) && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 animate-pulse">
-              <Spinner colorClass="text-amber-400 shrink-0" />
-              <p className="text-[11px] font-medium leading-tight">{statusText}</p>
-            </div>
-          )}
+        {statusText && !["generating_audio", "compiling_scenes", "ready", "error"].includes(pipelineStage) && (
+          <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 animate-pulse">
+            <Spinner colorClass="text-amber-400 shrink-0" />
+            <p className="text-[11px] font-medium leading-tight">{statusText}</p>
+          </div>
+        )}
 
         {leftTab !== "upload-voiceover" && (
           <button
             onClick={handleGenerateVoiceover}
-            disabled={
-              activeLoading !== null ||
-              pipelineStage === "generating_audio" ||
-              pipelineStage === "compiling_scenes" ||
-              !currentActiveScript.trim()
-            }
-            className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800/50 disabled:text-neutral-600 disabled:cursor-not-allowed text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+            disabled={activeLoading !== null || pipelineStage === "generating_audio" || pipelineStage === "compiling_scenes" || !currentActiveScript.trim()}
+            className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800/50 disabled:text-neutral-600 disabled:cursor-not-allowed text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
           >
             {isVoiceoverLoading && <Spinner colorClass="text-amber-300" />}
-            <span>
-              {pipelineStage === "generating_audio"
-                ? "Generating Voiceover..."
-                : pipelineStage === "compiling_scenes"
-                ? "Compiling Scenes..."
-                : currentJobId
-                ? "Step 2: Update Voiceover & Script"
-                : "Step 2: Generate Voiceover"}
-            </span>
+            <span>{currentJobId ? "Step 2: Update Voiceover & Script" : "Step 2: Generate Voiceover"}</span>
           </button>
         )}
 
         <button
           onClick={handleRenderAnimation}
-          disabled={
-            activeLoading !== null ||
-            pipelineStage !== "ready" ||
-            !pipelineResult
-          }
-          className="w-full py-3 bg-rose-600 hover:bg-rose-500 disabled:bg-neutral-800/50 disabled:text-neutral-600 disabled:cursor-not-allowed text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-lg shadow-rose-600/20 flex items-center justify-center gap-2"
+          disabled={activeLoading !== null || pipelineStage !== "ready" || !pipelineResult}
+          className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 disabled:bg-neutral-800/50 disabled:text-neutral-600 disabled:cursor-not-allowed text-white rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-lg shadow-rose-600/20 flex items-center justify-center gap-2"
         >
           {isAnimationLoading && <Spinner colorClass="text-rose-200" />}
-          <span>
-            {isAnimationLoading
-              ? "Rendering Animation..."
-              : pipelineStage === "compiling_scenes"
-              ? "Preparing Animation..."
-              : leftTab === "upload-voiceover"
-              ? "Step 2: Render Animation"
-              : "Step 3: Generate Animation"}
-          </span>
+          <span>{leftTab === "upload-voiceover" ? "Step 2: Render Animation" : "Step 3: Generate Animation"}</span>
         </button>
       </div>
     </div>

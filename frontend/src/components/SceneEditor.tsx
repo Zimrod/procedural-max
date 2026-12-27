@@ -1,13 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { getWidgetDefinition } from "../core/widgetRegistry";
+import { getManagedEditorPropKeys, getWidgetDefinition } from "../core/widgetRegistry";
 import { RenderAndSaveButtons } from "./RenderAndSaveButtons";
 import type { RenderedVideoItem } from "./Navbar";
-import { VIDEO_FPS } from "../types/constants";
 
 const isChartWidget = (widget = "") => widget.toUpperCase().includes("CHART");
-const DEFAULT_BAR_COLORS = ["#FFB3BA", "#B5EAD7", "#FFDAC1", "#E2F0CB", "#B5E3FF", "#C7CEE6", "#FFC8DD", "#FDE2C4"];
 
 function ChartDataEditor({
   widget,
@@ -92,8 +90,8 @@ function ChartDataEditor({
         <button type="button" onClick={addRow} className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-emerald-500">+ Add Data Row</button>
       </div>
       {multiSeries && series.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 text-[9px] font-bold uppercase text-neutral-500">
-          <span>Label</span>{series.map((item: any, index: number) => <span key={index}>{item.name || `Series ${index + 1}`}</span>)}
+        <div className="flex items-center gap-2 text-[9px] font-bold uppercase text-neutral-500">
+          <span className="w-1/3 shrink-0">Label</span>{series.map((item: any, index: number) => <span key={index} className="w-1/4 shrink-0 truncate">{item.name || `Series ${index + 1}`}</span>)}
         </div>
       )}
       {Array.from({ length: rowCount }).map((_, rowIndex) => {
@@ -101,14 +99,16 @@ function ChartDataEditor({
           ? series.map((item: any) => Number(item.values?.[rowIndex] ?? 0))
           : [Number(data?.values?.[rowIndex] ?? 0)];
         return (
-          <div key={rowIndex} className="space-y-1.5">
-            <div className="grid grid-cols-2 items-center gap-2">
-              <input type="text" value={labels[rowIndex] ?? ""} onChange={(e) => updateRow(rowIndex, e.target.value, rowValues)} placeholder="Label" className="w-full rounded border border-neutral-800 bg-[#1e1e1e] p-1.5 text-xs text-neutral-200" />
+          <div key={rowIndex} className="flex items-center gap-2">
+              <input type="text" value={labels[rowIndex] ?? ""} onChange={(e) => updateRow(rowIndex, e.target.value, rowValues)} placeholder="Label" className="h-[18px] w-1/3 shrink-0 rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-0 text-[11px] leading-4 text-neutral-200" />
               {rowValues.map((value: number, valueIndex: number) => (
-                <input key={valueIndex} type="number" value={value} onChange={(e) => updateRow(rowIndex, labels[rowIndex] ?? `Item ${rowIndex + 1}`, rowValues.map((item: number, index: number) => index === valueIndex ? Number(e.target.value) : item))} className="w-full rounded border border-neutral-800 bg-[#1e1e1e] p-1.5 text-xs text-neutral-200" />
+                <input key={valueIndex} type="number" value={value} onChange={(e) => updateRow(rowIndex, labels[rowIndex] ?? `Item ${rowIndex + 1}`, rowValues.map((item: number, index: number) => index === valueIndex ? Number(e.target.value) : item))} className="h-[18px] w-1/4 min-w-0 shrink-0 rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-0 text-[11px] leading-4 text-neutral-200" />
               ))}
-            </div>
-            <button type="button" onClick={() => removeRow(rowIndex)} className="rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">Remove</button>
+            <button type="button" onClick={() => removeRow(rowIndex)} aria-label={`Remove data row ${rowIndex + 1}`} title="Remove data row" className="shrink-0 rounded border border-rose-500/40 p-1 text-rose-300 hover:bg-rose-500/10">
+              <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6h18m-11 4v6m4-6v6M5 6l1 14h12l1-14M9 6V4h6v2" />
+              </svg>
+            </button>
           </div>
         );
       })}
@@ -119,137 +119,9 @@ function ChartDataEditor({
 
 function PropInput({ field, value, onChange }: { field: any; value: any; onChange: (value: any) => void }) {
   if (field?.kind === "boolean") return <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} className="rounded bg-black border-neutral-700 text-emerald-500" />;
-  if (field?.kind === "select") return <select value={value ?? field.options?.[0] ?? ""} onChange={(e) => onChange(e.target.value)} className="w-full p-1.5 bg-[#1e1e1e] border border-neutral-800 rounded text-xs text-neutral-200">{field.options?.map((option: string) => <option key={option} value={option}>{option}</option>)}</select>;
+  if (field?.kind === "select") return <select value={value ?? field.options?.[0] ?? ""} onChange={(e) => onChange(e.target.value)} className="h-5 w-full px-1.5 py-0 bg-[#1e1e1e] border border-neutral-800 rounded text-xs leading-4 text-neutral-200">{field.options?.map((option: string) => <option key={option} value={option}>{option}</option>)}</select>;
   if (field?.kind === "range") return <div className="flex items-center gap-2"><input type="range" min={field.min} max={field.max} step={field.step} value={value ?? field.defaultValue ?? field.min ?? 0} onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-emerald-500" /><span className="w-10 text-right font-mono text-[10px] text-emerald-300">{value ?? field.defaultValue ?? field.min ?? 0}</span></div>;
-  return <input type={field?.kind === "number" ? "number" : field?.kind === "color" ? "color" : "text"} value={value ?? ""} onChange={(e) => onChange(field?.kind === "number" ? Number(e.target.value) : e.target.value)} className="w-full p-1.5 bg-[#1e1e1e] border border-neutral-800 rounded text-xs text-neutral-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" />;
-}
-
-type TransformKeyframe = { frame: number; x?: number; y?: number; scaleX?: number; scaleY?: number; rotateDeg?: number; opacity?: number };
-type ForkliftKeyframe = { frame: number; distanceCovered?: number; forkPosition?: number; positionX?: number; positionY?: number; scale?: number };
-
-function ForkliftKeyframeEditor({ keyframes, startFrame, onChange }: { keyframes: ForkliftKeyframe[]; startFrame: number; onChange: (keyframes: ForkliftKeyframe[]) => void }) {
-  const defaultValues = { distanceCovered: 0, forkPosition: 0, positionX: 0, positionY: 0, scale: 0.6 };
-  const addKeyframe = () => {
-    const last = keyframes[keyframes.length - 1];
-    const frame = last ? Math.max(startFrame, Number(last.frame) + 30) : startFrame;
-    onChange([...keyframes, { frame, ...(last ? { ...last, frame } : defaultValues) }].sort((a, b) => a.frame - b.frame));
-  };
-  const update = (index: number, key: keyof ForkliftKeyframe, value: number) => {
-    const next = keyframes.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item);
-    onChange(key === 'frame' ? [...next].sort((a, b) => a.frame - b.frame) : next);
-  };
-  return <div className="col-span-3 space-y-2 rounded-lg border border-amber-500/20 bg-amber-950/10 p-2.5">
-    <div className="flex items-center justify-between gap-2"><div><span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">Forklift Keyframes</span><span className="text-[9px] text-neutral-500">All forklift sliders are authored at absolute timeline frames.</span></div><button type="button" onClick={addKeyframe} className="rounded bg-amber-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-amber-500">+ Add Keyframe</button></div>
-    {keyframes.map((keyframe, index) => <div key={index} className="space-y-2 rounded border border-neutral-800 bg-[#111111] p-2">
-      <div className="grid w-1/2 grid-cols-2 gap-1.5">
-        <label className="text-[9px] text-neutral-400">Frame<input type="number" min={0} value={keyframe.frame} onChange={(e) => update(index, 'frame', Math.max(0, Number(e.target.value)))} className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200 [color-scheme:dark]" /></label>
-        <label className="text-[9px] text-neutral-400">Seconds<input type="number" min={0} step={0.01} value={(Number(keyframe.frame) / VIDEO_FPS).toFixed(2)} onChange={(e) => update(index, 'frame', Math.max(0, Math.round(Number(e.target.value) * VIDEO_FPS)))} className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200 [color-scheme:dark]" /></label>
-      </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-        {([['distanceCovered', 'Distance %', 0, 100, 1], ['forkPosition', 'Fork height', 0, 1, 0.1], ['positionX', 'Position X %', 0, 100, 1], ['positionY', 'Position Y %', 0, 100, 1], ['scale', 'Scale', 0.1, 2, 0.05]] as const).map(([key, label, min, max, step]) => {
-          const value = Number(keyframe[key] ?? defaultValues[key]);
-          const setValue = (nextValue: number) => update(index, key, Math.min(max, Math.max(min, nextValue)));
-          return <label key={key} className="min-w-0 text-[9px] text-neutral-400">{label}<div className="mt-1 flex items-center gap-2"><input type="range" min={min} max={max} step={step} value={value} onChange={(e) => setValue(Number(e.target.value))} className="h-1 min-w-0 flex-1 accent-amber-500" /><input type="number" min={min} max={max} step={step} value={value} onChange={(e) => setValue(Number(e.target.value))} className="w-14 rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200 [color-scheme:dark]" /></div></label>;
-        })}
-      </div>
-      <button type="button" onClick={() => onChange(keyframes.filter((_, itemIndex) => itemIndex !== index))} className="rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">Remove</button>
-    </div>)}
-    {keyframes.length === 0 && <p className="text-[10px] text-neutral-500">Add a keyframe to animate the forklift.</p>}
-  </div>;
-}
-
-function TransformKeyframeEditor({
-  keyframes,
-  startFrame,
-  onChange,
-}: {
-  keyframes: TransformKeyframe[];
-  startFrame: number;
-  onChange: (keyframes: TransformKeyframe[]) => void;
-}) {
-  const addKeyframe = () => {
-    const last = keyframes[keyframes.length - 1];
-    const nextFrame = last ? Math.max(startFrame, Number(last.frame) + 30) : startFrame;
-    onChange([...keyframes, { frame: nextFrame, x: 400, y: 400, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 }].sort((a, b) => a.frame - b.frame));
-  };
-
-  const updateKeyframe = (index: number, key: keyof TransformKeyframe, value: number) => {
-    const next = keyframes.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item);
-    onChange(key === 'frame' ? [...next].sort((a, b) => a.frame - b.frame) : next);
-  };
-
-  return (
-    <div className="col-span-3 space-y-2 rounded-lg border border-violet-500/20 bg-violet-950/10 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-violet-300">Transform Keyframes</span>
-          <span className="text-[9px] text-neutral-500">Animate position, scale, rotation, and opacity at absolute timeline frames.</span>
-        </div>
-        <button type="button" onClick={addKeyframe} className="rounded bg-violet-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-violet-500">+ Add Keyframe</button>
-      </div>
-      {keyframes.map((keyframe, index) => (
-        <div key={index} className="space-y-1.5 rounded border border-neutral-800 bg-[#111111] p-2">
-          <div className="grid grid-cols-3 gap-1.5">
-            {([
-              ['frame', 'Frame'], ['x', 'X'], ['y', 'Y'], ['scaleX', 'Scale X'], ['scaleY', 'Scale Y'], ['rotateDeg', 'Rotation'], ['opacity', 'Opacity'],
-            ] as const).map(([key, label]) => (
-              <label key={key} className="min-w-0 text-[9px] font-medium text-neutral-400">
-                {label}
-                <input
-                  type="number"
-                  step={key === 'frame' ? 1 : key === 'opacity' ? 0.05 : 0.1}
-                  min={key === 'frame' ? 0 : undefined}
-                  value={keyframe[key] ?? (key === 'scaleX' || key === 'scaleY' || key === 'opacity' ? 1 : 0)}
-                  onChange={(event) => updateKeyframe(index, key, Number(event.target.value))}
-                  className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200"
-                />
-              </label>
-            ))}
-          </div>
-          <button type="button" onClick={() => onChange(keyframes.filter((_, itemIndex) => itemIndex !== index))} className="rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">Remove</button>
-        </div>
-      ))}
-      {keyframes.length === 0 && <p className="text-[10px] text-neutral-500">Add a keyframe to animate this asset.</p>}
-    </div>
-  );
-}
-
-function ParentKeyframeEditor({
-  keyframes,
-  startFrame,
-  options,
-  onChange,
-}: {
-  keyframes: Array<{ frame: number; parentId: string }>;
-  startFrame: number;
-  options: Array<{ id: string; label: string }>;
-  onChange: (keyframes: Array<{ frame: number; parentId: string }>) => void;
-}) {
-  const addKeyframe = () => {
-    const last = keyframes[keyframes.length - 1];
-    const nextFrame = last ? Math.max(startFrame, Number(last.frame) + 30) : startFrame;
-    onChange([...keyframes, { frame: nextFrame, parentId: options[0]?.id ?? '' }].sort((a, b) => a.frame - b.frame));
-  };
-
-  return (
-    <div className="space-y-2 rounded-lg border border-cyan-500/20 bg-cyan-950/10 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-cyan-300">Parent Keyframes</span>
-          <span className="text-[9px] text-neutral-500">Switch the active parent during the timeline.</span>
-        </div>
-        <button type="button" disabled={options.length === 0} onClick={addKeyframe} className="rounded bg-cyan-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-40">+ Add Keyframe</button>
-      </div>
-      {keyframes.map((keyframe, index) => (
-        <div key={index} className="grid grid-cols-[80px_1fr_auto] items-end gap-2 rounded border border-neutral-800 bg-[#111111] p-2">
-          <label className="text-[9px] font-medium text-neutral-400">Frame<input type="number" min={0} value={keyframe.frame} onChange={(event) => { const next = keyframes.map((item, itemIndex) => itemIndex === index ? { ...item, frame: Number(event.target.value) } : item); onChange([...next].sort((a, b) => a.frame - b.frame)); }} className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200" /></label>
-          <label className="text-[9px] font-medium text-neutral-400">Parent<select value={keyframe.parentId} onChange={(event) => onChange(keyframes.map((item, itemIndex) => itemIndex === index ? { ...item, parentId: event.target.value } : item))} className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200"><option value="">No parent</option>{options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
-          <button type="button" onClick={() => onChange(keyframes.filter((_, itemIndex) => itemIndex !== index))} className="rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">Remove</button>
-        </div>
-      ))}
-      {keyframes.length === 0 && <p className="text-[10px] text-neutral-500">Add a keyframe to change this asset&apos;s parent.</p>}
-    </div>
-  );
+  return <input type={field?.kind === "number" ? "number" : field?.kind === "color" ? "color" : "text"} value={value ?? ""} onChange={(e) => onChange(field?.kind === "number" ? Number(e.target.value) : e.target.value)} className="h-5 w-full px-1.5 py-0 bg-[#1e1e1e] border border-neutral-800 rounded text-xs leading-4 text-neutral-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" />;
 }
 
 function ColorInput({ value, onChange }: { value: any; onChange: (value: string) => void }) {
@@ -274,7 +146,7 @@ function ColorInput({ value, onChange }: { value: any; onChange: (value: string)
             value={colorValue(color)}
             onChange={(e) => updateColor(index, e.target.value)}
             aria-label={`Open colour palette ${index + 1}`}
-            className="h-7 w-6 cursor-pointer rounded border border-neutral-700 bg-[#1e1e1e] p-0.5"
+            className="h-[19px] w-6 cursor-pointer rounded border border-neutral-700 bg-[#1e1e1e] p-0.5"
           />
         ))}
       </div>
@@ -283,130 +155,8 @@ function ColorInput({ value, onChange }: { value: any; onChange: (value: string)
         value={isPalette ? colors.join(", ") : value ?? ""}
         onChange={(e) => onChange(isPalette ? e.target.value.split(",").map((color) => color.trim()).filter(Boolean) as any : e.target.value)}
         aria-label="Colour value"
-        className={`${isPalette ? "basis-full" : "min-w-0 w-full"} rounded border border-neutral-800 bg-[#1e1e1e] px-2 py-1.5 text-[11px] font-mono text-neutral-200 focus:outline-none focus:ring-1 focus:ring-emerald-500`}
+        className={`${isPalette ? "basis-full" : "min-w-0 w-full"} h-5 rounded border border-neutral-800 bg-[#1e1e1e] px-2 py-0 text-[11px] leading-4 font-mono text-neutral-200 focus:outline-none focus:ring-1 focus:ring-emerald-500`}
       />
-    </div>
-  );
-}
-
-function BarColorKeyframeEditor({
-  colors,
-  keyframes,
-  startFrame,
-  onChange,
-}: {
-  colors: string[];
-  keyframes: Array<{ frame: number; colors: string[] }>;
-  startFrame: number;
-  onChange: (keyframes: Array<{ frame: number; colors: string[] }>) => void;
-}) {
-  const addKeyframe = () => {
-    const last = keyframes[keyframes.length - 1];
-    const nextFrame = last ? Math.max(startFrame, Number(last.frame) + 30) : startFrame;
-    onChange([...keyframes, { frame: nextFrame, colors: [...colors] }].sort((a, b) => a.frame - b.frame));
-  };
-
-  return (
-    <div className="col-span-2 space-y-2 rounded-lg border border-cyan-500/20 bg-cyan-950/10 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <span className="block text-[10px] font-bold tracking-wider text-cyan-300">Bar Color Keyframes</span>
-          <span className="text-[9px] text-neutral-500">Colours interpolate between absolute timeline frames.</span>
-        </div>
-        <button type="button" onClick={addKeyframe} className="rounded bg-cyan-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-cyan-500">
-          + Add Keyframe
-        </button>
-      </div>
-      {keyframes.map((keyframe, keyframeIndex) => (
-        <div key={keyframeIndex} className="space-y-1.5 rounded border border-neutral-800 bg-[#111111] p-2">
-          <div className="flex items-center gap-2">
-            <label className="text-[10px] font-medium text-neutral-400">Frame</label>
-            <input
-              type="number"
-              min={0}
-              value={keyframe.frame}
-              onChange={(event) => {
-                const frame = Math.max(0, Number(event.target.value));
-                onChange(keyframes.map((item, index) => index === keyframeIndex ? { ...item, frame } : item).sort((a, b) => a.frame - b.frame));
-              }}
-              className="w-20 rounded border border-neutral-800 bg-[#1e1e1e] px-2 py-1 text-xs text-neutral-200"
-            />
-            <button type="button" onClick={() => onChange(keyframes.filter((_, index) => index !== keyframeIndex))} className="ml-auto rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">
-              Remove
-            </button>
-          </div>
-          <ColorInput
-            value={keyframe.colors}
-            onChange={(nextColors) => onChange(keyframes.map((item, index) => index === keyframeIndex ? { ...item, colors: nextColors as unknown as string[] } : item))}
-          />
-        </div>
-      ))}
-      {keyframes.length === 0 && <p className="text-[10px] text-neutral-500">Add a keyframe to animate the bar palette.</p>}
-    </div>
-  );
-}
-
-function BarTransformKeyframeEditor({
-  keyframes,
-  startFrame,
-  onChange,
-}: {
-  keyframes: Array<{ frame: number; scaleX?: number; scaleY?: number; x?: number; y?: number; opacity?: number }>;
-  startFrame: number;
-  onChange: (keyframes: Array<{ frame: number; scaleX?: number; scaleY?: number; x?: number; y?: number; opacity?: number }>) => void;
-}) {
-  const addKeyframe = () => {
-    const last = keyframes[keyframes.length - 1];
-    const nextFrame = last ? Math.max(startFrame, Number(last.frame) + 30) : startFrame;
-    onChange([...keyframes, { frame: nextFrame, scaleX: 1, scaleY: 1, x: 0, y: 0, opacity: 1 }].sort((a, b) => a.frame - b.frame));
-  };
-
-  const updateKeyframe = (keyframeIndex: number, key: "frame" | "scaleX" | "scaleY" | "x" | "y" | "opacity", value: number) => {
-    const next = keyframes.map((item, index) => index === keyframeIndex ? { ...item, [key]: value } : item);
-    onChange(key === "frame" ? next.sort((a, b) => Number(a.frame) - Number(b.frame)) : next);
-  };
-
-  return (
-    <div className="col-span-2 space-y-2 rounded-lg border border-violet-500/20 bg-violet-950/10 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-violet-300">Bar Transform Keyframes</span>
-          <span className="text-[9px] text-neutral-500">Animates the complete chart canvas, including opacity.</span>
-        </div>
-        <button type="button" onClick={addKeyframe} className="rounded bg-violet-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-violet-500">
-          + Add Keyframe
-        </button>
-      </div>
-      {keyframes.map((keyframe, keyframeIndex) => (
-        <div key={keyframeIndex} className="space-y-1.5 rounded border border-neutral-800 bg-[#111111] p-2">
-          <div className="grid grid-cols-3 gap-1.5">
-            {([
-              ["frame", "Frame", keyframe.frame ?? startFrame],
-              ["scaleX", "Scale X", keyframe.scaleX ?? 1],
-              ["scaleY", "Scale Y", keyframe.scaleY ?? 1],
-              ["x", "X", keyframe.x ?? 0],
-              ["y", "Y", keyframe.y ?? 0],
-              ["opacity", "Opacity", keyframe.opacity ?? 1],
-            ] as const).map(([key, label, value]) => (
-              <label key={key} className="min-w-0 text-[9px] font-medium text-neutral-400">
-                {label}
-                <input
-                  type="number"
-                  step={key === "frame" ? 1 : 0.05}
-                  min={key === "frame" ? 0 : undefined}
-                  value={value}
-                  onChange={(event) => updateKeyframe(keyframeIndex, key, Number(event.target.value))}
-                  className="mt-0.5 w-full rounded border border-neutral-800 bg-[#1e1e1e] px-1.5 py-1 text-[11px] text-neutral-200"
-                />
-              </label>
-            ))}
-          </div>
-          <button type="button" onClick={() => onChange(keyframes.filter((_, index) => index !== keyframeIndex))} className="rounded border border-rose-500/40 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/10">
-            Remove
-          </button>
-        </div>
-      ))}
-      {keyframes.length === 0 && <p className="text-[10px] text-neutral-500">Add a keyframe to animate chart scale or position.</p>}
     </div>
   );
 }
@@ -432,14 +182,6 @@ interface SceneEditorProps {
   defaultWidgetType: string;
   setDashboardOpen: (open: boolean) => void;
   onRenderComplete?: (render: RenderedVideoItem) => void;
-}
-
-function getSceneAssetId(scene: any, index: number): string {
-  return String(scene.id ?? scene.entityId ?? scene.sceneId ?? `${scene.widget || scene.widgetType || 'asset'}_${index + 1}`);
-}
-
-function getSceneAssetLabel(scene: any, index: number): string {
-  return `${scene.widget || scene.widgetType || 'Asset'} · ${index + 1}`;
 }
 
 export function SceneEditor({
@@ -618,7 +360,7 @@ export function SceneEditor({
                             updateSceneMeta(sceneIdx, "endFrame", newStart + duration);
                             updateSceneMeta(sceneIdx, "end", newStart + duration);
                           }}
-                          className="w-full p-2 bg-black border border-neutral-800 rounded-lg text-xs font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
+                          className="h-[20px] w-full rounded border border-neutral-800 bg-black px-2 py-0 text-[10px] leading-[13px] font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -634,7 +376,7 @@ export function SceneEditor({
                             updateSceneMeta(sceneIdx, "endFrame", startFrame + newDur);
                             updateSceneMeta(sceneIdx, "end", startFrame + newDur);
                           }}
-                          className="w-full p-2 bg-black border border-neutral-800 rounded-lg text-xs font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
+                          className="h-[20px] w-full rounded border border-neutral-800 bg-black px-2 py-0 text-[10px] leading-[13px] font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -651,7 +393,7 @@ export function SceneEditor({
                             updateSceneMeta(sceneIdx, "durationInFrames", newDur);
                             updateSceneMeta(sceneIdx, "duration", newDur);
                           }}
-                          className="w-full p-2 bg-black border border-neutral-800 rounded-lg text-xs font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
+                          className="h-[20px] w-full rounded border border-neutral-800 bg-black px-2 py-0 text-[10px] leading-[13px] font-medium text-neutral-200 focus:border-emerald-500 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -661,7 +403,7 @@ export function SceneEditor({
                       <select
                         value={scene.widget || defaultWidgetType}
                         onChange={(e) => updateWidgetType(sceneIdx, e.target.value)}
-                        className="w-full p-2 bg-black border border-neutral-800 rounded-lg text-xs font-medium text-neutral-200"
+                        className="h-[23px] w-full px-2 py-0 bg-black border border-neutral-800 rounded-lg text-xs leading-4 font-medium text-neutral-200"
                       >
                         {widgetOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                       </select>
@@ -686,18 +428,9 @@ export function SceneEditor({
                         const contentKeys = orderedKeys.filter((key) => isContentProp(key, schemaFieldMap.get(key)));
                         const isColorProp = (key: string, field?: any) => field?.kind === "color" || (field?.kind === "array" && /colors?$/i.test(key));
                         const colorKeys = orderedKeys.filter((key) => isColorProp(key, schemaFieldMap.get(key)));
-                        const animatedColorKey = scene.widget === "BAR_CHART" ? "barColorKeyframes" : undefined;
-                        const animatedTransformKey = scene.widget === "BAR_CHART"
-                          ? "barTransformKeyframes"
-                          : ["PALLET", "OIL_DRUM"].includes(scene.widget)
-                            ? "transformKeyframes"
-                            : undefined;
-                        const animatedForkliftKey = scene.widget === "FORKLIFT" ? "forkliftKeyframes" : undefined;
-                        const baseTransformKeys = ["PALLET", "OIL_DRUM"].includes(scene.widget)
-                          ? ["x", "y", "scale", "scaleX", "scaleY", "rotateDeg", "opacity"]
-                          : [];
-                        const compactKeys = scene.widget === "FORKLIFT" ? [] : orderedKeys.filter((key) => !["data", "parentId", "parentMode", "parentKeyframes", "transformKeyframes", "forkliftKeyframes", animatedColorKey, animatedTransformKey, animatedForkliftKey, ...baseTransformKeys].includes(key) && !isContentProp(key, schemaFieldMap.get(key)) && !colorKeys.includes(key));
-                        const activeTab = activePropTab[sceneIdx] ?? "properties";
+                        const managedKeys = getManagedEditorPropKeys(registryEntry);
+                        const compactKeys = orderedKeys.filter((key) => !["data", ...managedKeys].includes(key) && !isContentProp(key, schemaFieldMap.get(key)) && !colorKeys.includes(key));
+                        const activeTab = activePropTab[sceneIdx] === "colors" ? "colors" : "properties";
                         const chartPaletteKey = scene.widget === "BAR_CHART"
                           ? "barColors"
                           : scene.widget === "LINE_CHART"
@@ -708,42 +441,6 @@ export function SceneEditor({
 
                         return (
                           <div className="space-y-3">
-                            {localConfig.length > 1 && (
-                              <div className="space-y-2 rounded-lg border border-amber-500/20 bg-amber-950/10 p-2.5">
-                                <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">Parent Asset</label>
-                                <select
-                                  value={scene.props.parentId ?? ""}
-                                  onChange={(event) => updateWidgetProp(sceneIdx, "parentId", event.target.value)}
-                                  className="w-full rounded border border-neutral-800 bg-[#1e1e1e] px-2 py-1.5 text-xs text-neutral-200"
-                                >
-                                  <option value="">No parent</option>
-                                  {localConfig.map((candidate, candidateIndex) => candidateIndex !== sceneIdx && (
-                                    <option key={getSceneAssetId(candidate, candidateIndex)} value={getSceneAssetId(candidate, candidateIndex)}>
-                                      {getSceneAssetLabel(candidate, candidateIndex)}
-                                    </option>
-                                  ))}
-                                </select>
-                                <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">Parent Transform Channels</label>
-                                <select
-                                  value={scene.props.parentMode ?? "all"}
-                                  onChange={(event) => updateWidgetProp(sceneIdx, "parentMode", event.target.value)}
-                                  className="w-full rounded border border-neutral-800 bg-[#1e1e1e] px-2 py-1.5 text-xs text-neutral-200"
-                                >
-                                  <option value="all">All transforms</option>
-                                  <option value="position">Position only</option>
-                                  <option value="scale">Scale only</option>
-                                  <option value="rotation">Rotation only</option>
-                                  <option value="opacity">Opacity only</option>
-                                </select>
-                                <ParentKeyframeEditor
-                                  keyframes={Array.isArray(scene.props.parentKeyframes) ? scene.props.parentKeyframes : []}
-                                  startFrame={startFrame}
-                                  options={localConfig.map((candidate, candidateIndex) => ({ id: getSceneAssetId(candidate, candidateIndex), label: getSceneAssetLabel(candidate, candidateIndex) })).filter((_, candidateIndex) => candidateIndex !== sceneIdx)}
-                                  onChange={(keyframes) => updateWidgetProp(sceneIdx, "parentKeyframes", keyframes)}
-                                />
-                              </div>
-                            )}
-
                             {contentKeys.length > 0 && (
                               <div className="space-y-2">
                                 {contentKeys.map((propKey) => {
@@ -758,7 +455,7 @@ export function SceneEditor({
                                         type="text"
                                         value={rawValue ?? ""}
                                         onChange={(e) => updateWidgetProp(sceneIdx, propKey, e.target.value)}
-                                        className="w-full p-1.5 bg-[#1e1e1e] border border-neutral-800 rounded text-xs text-neutral-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                                        className="h-5 w-full px-1.5 py-0 bg-[#1e1e1e] border border-neutral-800 rounded text-xs leading-4 text-neutral-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                                       />
                                     </div>
                                   );
@@ -776,7 +473,7 @@ export function SceneEditor({
                               />
                             )}
 
-                            {(compactKeys.length > 0 || colorKeys.length > 0 || animatedTransformKey || animatedForkliftKey || localConfig.length > 1) && (
+                            {(compactKeys.length > 0 || colorKeys.length > 0) && (
                               <>
                                 <div className="flex items-center gap-1 border-b border-neutral-800">
                                   {compactKeys.length > 0 && (
@@ -819,37 +516,6 @@ export function SceneEditor({
                                   </div>
                                 )}
 
-                                {activeTab === "colors" && animatedColorKey && (
-                                  <BarColorKeyframeEditor
-                                    colors={Array.isArray(scene.props.barColors) && scene.props.barColors.length > 0 ? scene.props.barColors : DEFAULT_BAR_COLORS}
-                                    keyframes={Array.isArray(scene.props[animatedColorKey]) ? scene.props[animatedColorKey] : []}
-                                    startFrame={startFrame}
-                                    onChange={(keyframes) => updateWidgetProp(sceneIdx, animatedColorKey, keyframes)}
-                                  />
-                                )}
-
-                                {animatedTransformKey && (scene.widget === "BAR_CHART" ? activeTab === "colors" : activeTab === "properties") && (
-                                  scene.widget === "BAR_CHART" ? (
-                                    <BarTransformKeyframeEditor
-                                      keyframes={Array.isArray(scene.props[animatedTransformKey]) ? scene.props[animatedTransformKey] : []}
-                                      startFrame={startFrame}
-                                      onChange={(keyframes) => updateWidgetProp(sceneIdx, animatedTransformKey, keyframes)}
-                                    />
-                                  ) : (
-                                    <TransformKeyframeEditor
-                                      keyframes={Array.isArray(scene.props[animatedTransformKey]) ? scene.props[animatedTransformKey] : []}
-                                      startFrame={startFrame}
-                                      onChange={(keyframes) => updateWidgetProp(sceneIdx, animatedTransformKey, keyframes)}
-                                    />
-                                  )
-                                )}
-                                {animatedForkliftKey && activeTab === "properties" && (
-                                  <ForkliftKeyframeEditor
-                                    keyframes={Array.isArray(scene.props[animatedForkliftKey]) ? scene.props[animatedForkliftKey] : []}
-                                    startFrame={startFrame}
-                                    onChange={(keyframes) => updateWidgetProp(sceneIdx, animatedForkliftKey, keyframes)}
-                                  />
-                                )}
 
                                 {activeTab === "properties" && compactKeys.length > 0 && (
                                   <div className="grid grid-cols-3 gap-2">

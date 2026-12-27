@@ -18,7 +18,6 @@ type Props = {
   labelFontSize?: number;
   legendFontSize?: number;
   fontFamily?: string;
-  backgroundColor?: string;
 };
 
 const generateColor = (index: number, saturation: number = 70, lightness: number = 80) => {
@@ -63,7 +62,6 @@ export const DonutChartRig: React.FC<Props> = ({
   labelFontSize,
   legendFontSize = 22,
   fontFamily = 'Poppins, sans-serif',
-  backgroundColor = 'transparent',
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -135,7 +133,7 @@ export const DonutChartRig: React.FC<Props> = ({
   const computedLabelFontSize = labelFontSize ?? outerRadius * 0.1;
 
   return (
-    <svg width={width} height={height} style={{ display: 'block', backgroundColor }}>
+    <svg width={width} height={height} style={{ display: 'block' }}>
       {slices.map((slice, idx) => {
         const progress = spring({
           frame: frame - (idx * 5),

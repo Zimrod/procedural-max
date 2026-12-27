@@ -221,7 +221,6 @@ type Props = {
   color?:            string;
   fontFamily?:       string;
   fontWeight?:       number | string;
-  background?:       string;
   durationInFrames?: number;
   // Fade in/out
   fadeInFrames?:     number;
@@ -234,7 +233,6 @@ export const TextRig: React.FC<Props> = ({
   color            = '#1a1a1a',
   fontFamily       = 'Lato, sans-serif',
   fontWeight       = 600,
-  background       = 'transparent',
   durationInFrames = 90,
   fadeInFrames     = 15,
   fadeOutFrames    = 15,
@@ -260,7 +258,6 @@ export const TextRig: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        background,
         display:        'flex',
         alignItems:     'center',
         justifyContent: 'center',

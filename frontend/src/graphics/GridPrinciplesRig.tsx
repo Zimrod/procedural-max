@@ -28,7 +28,6 @@ type Props = {
   mutedTextColor?: string;
   accentColor?: string;
   surfaceColor?: string;
-  backgroundColor?: string;
   borderColor?: string;
   fontFamily?: string;
 
@@ -55,7 +54,6 @@ export const GridPrinciplesRig: React.FC<Props> = ({
   mutedTextColor = "#64748b",
   accentColor = "#2563eb",
   surfaceColor = "rgba(255, 255, 255, 0.65)", 
-  backgroundColor = "transparent",
   borderColor = "rgba(226, 232, 240, 0.8)",
   fontFamily = "tahoma",
   durationInFrames = 60, // Bound directly to sequence timings below
@@ -94,7 +92,6 @@ export const GridPrinciplesRig: React.FC<Props> = ({
       style={{
         width,
         height,
-        backgroundColor,
         fontFamily,
         display: "flex",
         flexDirection: "column",

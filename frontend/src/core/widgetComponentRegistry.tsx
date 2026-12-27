@@ -17,6 +17,7 @@ import { SequentialElasticTextRig } from '../graphics/SequentialElasticTextRig';
 import { BulletPointsRig } from '../graphics/BulletPointsRig';
 import { GeometricQuoteRig } from '../graphics/GeometricQuoteRig';
 import { GridPrinciplesRig } from '../graphics/GridPrinciplesRig';
+import { GlassPhone3D } from '../graphics/GlassPhone3D';
 
 // Chart Rig Imports
 import { BarChartRig } from '../graphics/BarChartRig';
@@ -70,6 +71,7 @@ const componentMapping: Record<WidgetType, React.ComponentType<any>> = {
   BULLET_POINTS: BulletPointsRig,
   GEOMETRIC_QUOTE: GeometricQuoteRig,
   GRID_PRINCIPLES: GridPrinciplesRig,
+  GLASS_PHONE_3D: GlassPhone3D,
   COUNTRY_DROP_PIN: CountryDropPinRig,
   COUNTRY_FOCUS: CountryFocusRig,
   COUNTRY_ROUTE: CountryRouteRig,

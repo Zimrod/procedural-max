@@ -130,7 +130,6 @@ type RigProps = {
   // Custom System Theme Injections
   readonly textColor?: string;
   readonly bulletColor?: string;
-  readonly backgroundColor?: string;
 
   // Master Timelines
   readonly startFrameOffset?: number;
@@ -149,14 +148,12 @@ export const BulletPointsRig: React.FC<RigProps> = ({
   itemGap = 36,
   textColor = "#f3f4f6",
   bulletColor = "#38bdf8", 
-  backgroundColor = "#05070b",
   startFrameOffset = 12,
   durationInFrames = 75,
 }) => {
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

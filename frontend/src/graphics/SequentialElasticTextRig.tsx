@@ -86,7 +86,6 @@ type RigProps = {
   
   // System Theme Properties
   readonly baseColor?: string;
-  readonly backgroundColor?: string;
   
   // Master Animation Timelines
   readonly startFrameOffset?: number;
@@ -100,7 +99,6 @@ export const SequentialElasticTextRig: React.FC<RigProps> = ({
   fontFamily = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   letterSpacing = "-1px",
   baseColor = "#ffffff",
-  backgroundColor = "#05070b",
   startFrameOffset = 10,
   durationInFrames = 45,
 }) => {
@@ -134,7 +132,6 @@ export const SequentialElasticTextRig: React.FC<RigProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

@@ -26,7 +26,6 @@ type Props = {
   zoomDurationFrames?: number;
   startScale?: number;
   endScale?: number;
-  backgroundColor?: string;
   worldOpacity?: number;
   focusedCountryOpacity?: number;
   width?: number;
@@ -118,7 +117,6 @@ export const CountryFocusRig: React.FC<Props> = ({
   zoomDurationFrames = 90,
   startScale = 1,
   endScale = 22,
-  backgroundColor = "#07111a",
   worldOpacity = 0.98,
   focusedCountryOpacity = 1,
   width = 1920,
@@ -282,7 +280,6 @@ export const CountryFocusRig: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         overflow: "hidden",
       }}
     >

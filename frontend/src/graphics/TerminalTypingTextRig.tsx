@@ -16,9 +16,7 @@ type RigProps = {
   // Full System Theme Injection Properties
   readonly textColor?: string;
   readonly cursorColor?: string;
-  readonly backgroundColor?: string;
   readonly borderColor?: string;
-  readonly headerBgColor?: string;
   readonly titleColor?: string;
   readonly terminalTitle?: string;
 };
@@ -35,9 +33,7 @@ export const TerminalTypingTextRig: React.FC<RigProps> = ({
   // Modern Dev Theme Fallbacks
   textColor = "#38bdf8",     
   cursorColor = "#38bdf8",   
-  backgroundColor = "#0d1117",
   borderColor = "#30363d",
-  headerBgColor = "#161b22",
   titleColor = "#8b949e",
   terminalTitle = "bash — main_pipeline.sh",
 }) => {
@@ -168,7 +164,6 @@ export const TerminalTypingTextRig: React.FC<RigProps> = ({
           width: "100%",
           maxWidth: Math.min(1000, width * 0.9),
           padding: `${Math.max(20, 35 * layoutScale)}px`,
-          backgroundColor, 
           borderRadius: "16px",
           border: `1px solid ${borderColor}`,
           boxShadow: "0 12px 25px rgba(0, 0, 0, 0.65), 0 30px 60px rgba(0, 0, 0, 0.4)",
@@ -196,7 +191,6 @@ export const TerminalTypingTextRig: React.FC<RigProps> = ({
             marginBottom: "25px", 
             borderBottom: `1px solid ${borderColor}`, 
             paddingBottom: "18px",
-            backgroundColor: headerBgColor === "transparent" ? "transparent" : headerBgColor,
             margin: `${-Math.max(20, 35 * layoutScale)}px ${-Math.max(20, 35 * layoutScale)}px 25px`,
             padding: `${Math.max(12, 18 * layoutScale)}px ${Math.max(20, 35 * layoutScale)}px`,
             borderRadius: "16px 16px 0 0"

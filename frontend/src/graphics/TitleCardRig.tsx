@@ -1,4 +1,4 @@
-// src/graphics/TitleCardRig.tsx
+// frontend/src/graphics/TitleCardRig.tsx
 
 import React, { useMemo } from "react";
 import {
@@ -26,7 +26,6 @@ type Props = {
   titleColor?: string;
   subtitleColor?: string;
   accentColor?: string;
-  backgroundColor?: string;
 
   // Motion
   revealDirection?: "up" | "down" | "left" | "right";
@@ -50,7 +49,6 @@ export const TitleCardRig: React.FC<Props> = ({
   titleColor = "#FFFFFF",
   subtitleColor = "rgba(255,255,255,0.72)",
   accentColor = "#4ECDC4",
-  backgroundColor = "#05070B",
 
   revealDirection = "up",
   cinematic = true,
@@ -128,7 +126,6 @@ export const TitleCardRig: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         display: "flex",
         flexDirection: "column",
         alignItems: align === "center" ? "center" : "flex-start",
@@ -138,6 +135,7 @@ export const TitleCardRig: React.FC<Props> = ({
       }}
     >
       <div
+        data-vce-bounds="true"
         style={{
           maxWidth,
           width: "100%",

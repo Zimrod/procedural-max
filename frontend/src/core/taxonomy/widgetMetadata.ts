@@ -9,6 +9,11 @@ export type WidgetMetadata = {
 };
 
 const manualDescriptions: Record<WidgetType, { description: string; visualStyle: string; bestForKeywords: string[] }> = {
+  GLASS_PHONE_3D: {
+    description: 'Showcase a SaaS metric on an animated 3D glass smartphone.',
+    visualStyle: 'Translucent studio-lit phone with a customizable product screen.',
+    bestForKeywords: ['saas', 'smartphone', 'product demo', 'mobile app', 'kpi'],
+  },
   BAR_CHART: {
     description: 'Displays comparative categorical numeric values using animated vertical bars.',
     visualStyle: 'Vector SVG layout with spring-eased bouncing vertical bar reveals and grid axes.',

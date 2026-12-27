@@ -23,7 +23,6 @@ type RigProps = {
   readonly logoFileName: string;       // e.g., "my-logo.svg" or "logo.png"
   readonly logoWidth?: number;         // Scale boundary width inside the canvas
   readonly particleSpacing?: number;   // 💡 LOWER = High Density / More Particles (2 to 4 is sweet spot)
-  readonly backgroundColor?: string;
   readonly startFrameOffset?: number;
   readonly durationInFrames?: number;  // 💡 MASTER CONTROLLER
 };
@@ -32,7 +31,6 @@ export const CanvasParticleLogoRig: React.FC<RigProps> = ({
   logoFileName = "logo.png", // Must sit inside your public/logos/ directory
   logoWidth = 900,
   particleSpacing = 6, 
-  backgroundColor = "#e3ecfc",
   startFrameOffset = 15,
   durationInFrames = 140,
 }) => {
@@ -180,7 +178,7 @@ export const CanvasParticleLogoRig: React.FC<RigProps> = ({
   }, [frame, imageLoaded, particles, width, height, logoDimensions, startFrameOffset, durationInFrames, particleSpacing]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor }}>
+    <AbsoluteFill>
       <canvas
         ref={canvasRef}
         width={width}

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AbsoluteFill,
   Sequence,
+  Video,
   interpolate,
   useCurrentFrame,
   useVideoConfig,
@@ -15,6 +16,8 @@ import {
   getWidgetComponent,
 } from '../core/widgetComponentRegistry';
 import { getWidgetDefinition } from '../core/widgetRegistry';
+import { applyParentDelta, getParentMode, resolveParentId, resolveTransform, type ParentMode, type ResolvedTransform } from '../scene/animation/transformRuntime';
+import { resolveWidgetRenderProps } from '../scene/animation/widgetRenderProps';
 
 type SceneConfigItem = {
   widget?: string;
@@ -23,12 +26,15 @@ type SceneConfigItem = {
   start?: number; // Fallback field support
   durationFrames: number;
   mainDurationInFrames?: number;
+  visible?: boolean;
   props: Record<string, any>;
 };
 
 type Props = {
   scenes: SceneConfigItem[];
   theme?: Partial<CompositionTheme>;
+  /** Local object URL or persisted URL for custom background footage. */
+  backgroundVideoUrl?: string;
 };
 
 const getSafeProps = (widget: string, props: Record<string, any> = {}) => {
@@ -73,93 +79,8 @@ const getSafeProps = (widget: string, props: Record<string, any> = {}) => {
   return safeProps;
 };
 
-type ResolvedTransform = {
-  x: number;
-  y: number;
-  scaleX: number;
-  scaleY: number;
-  rotateDeg: number;
-  opacity: number;
-};
-
-type ParentMode = 'all' | 'position' | 'scale' | 'rotation' | 'opacity';
-
-const numeric = (value: any, fallback: number) => Number.isFinite(Number(value)) ? Number(value) : fallback;
-
-function resolveTransform(widget: string, props: Record<string, any>, absoluteFrame: number, canvasWidth: number, canvasHeight: number): ResolvedTransform {
-  const isBar = widget === 'BAR_CHART';
-  const isForklift = widget === 'FORKLIFT';
-  const positionToCanvas = (value: any, extent: number, fallback: number) => -extent * 0.1 + extent * 1.2 * (numeric(value, fallback) / 100);
-  const base: ResolvedTransform = isBar
-    ? { x: 0, y: 0, scaleX: 1, scaleY: 1, rotateDeg: 0, opacity: 1 }
-    : {
-        x: isForklift ? positionToCanvas(props.positionX, canvasWidth, 50) : numeric(props.x ?? props.position?.x, 400),
-        y: isForklift ? positionToCanvas(props.positionY, canvasHeight, 50) : numeric(props.y ?? props.position?.y, 400),
-        scaleX: numeric(props.scaleX ?? props.scale, 1),
-        scaleY: numeric(props.scaleY ?? props.scale, 1),
-        rotateDeg: numeric(props.rotateDeg, 0),
-        opacity: numeric(props.opacity, 1),
-      };
-  const keyframes = (props[isBar ? 'barTransformKeyframes' : isForklift ? 'forkliftKeyframes' : 'transformKeyframes'] ?? [])
-    .filter((item: any) => Number.isFinite(Number(item?.frame)))
-    .sort((a: any, b: any) => Number(a.frame) - Number(b.frame));
-  if (!keyframes.length) return base;
-
-  const frames = keyframes.map((item: any) => Number(item.frame));
-  const resolve = (key: keyof ResolvedTransform) => {
-    const values = keyframes.map((item: any) => {
-      if (isForklift && key === 'x') return positionToCanvas(item.positionX, canvasWidth, 50);
-      if (isForklift && key === 'y') return positionToCanvas(item.positionY, canvasHeight, 50);
-      if (isForklift && (key === 'scaleX' || key === 'scaleY')) return numeric(item.scale, base[key]);
-      return numeric(item[key], base[key]);
-    });
-    return interpolate(absoluteFrame, frames, values, { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  };
-  return {
-    x: resolve('x'),
-    y: resolve('y'),
-    scaleX: isBar ? resolve('scaleX') : resolve('scaleX'),
-    scaleY: isBar ? resolve('scaleY') : resolve('scaleY'),
-    rotateDeg: resolve('rotateDeg'),
-    opacity: resolve('opacity'),
-  };
-}
-
-function resolveParentId(props: Record<string, any>, absoluteFrame: number): string {
-  const keyframes = (props.parentKeyframes ?? [])
-    .filter((item: any) => Number.isFinite(Number(item?.frame)))
-    .sort((a: any, b: any) => Number(a.frame) - Number(b.frame));
-  let parentId = typeof props.parentId === 'string' ? props.parentId : '';
-  for (const keyframe of keyframes) {
-    if (absoluteFrame >= Number(keyframe.frame)) parentId = typeof keyframe.parentId === 'string' ? keyframe.parentId : '';
-  }
-  return parentId;
-}
-
 function sceneAssetId(item: any, index: number): string {
   return String(item.id ?? item.entityId ?? item.sceneId ?? `${item.widget || item.widgetType || 'asset'}_${index + 1}`);
-}
-
-function applyParentDelta(local: ResolvedTransform, parentAtBase: ResolvedTransform, parentNow: ResolvedTransform, mode: ParentMode): ResolvedTransform {
-  const angle = ((parentNow.rotateDeg - parentAtBase.rotateDeg) * Math.PI) / 180;
-  const ratioX = parentAtBase.scaleX === 0 ? 1 : parentNow.scaleX / parentAtBase.scaleX;
-  const ratioY = parentAtBase.scaleY === 0 ? 1 : parentNow.scaleY / parentAtBase.scaleY;
-  const relativeX = (local.x - parentAtBase.x) * ratioX;
-  const relativeY = (local.y - parentAtBase.y) * ratioY;
-  const rotatedX = relativeX * Math.cos(angle) - relativeY * Math.sin(angle);
-  const rotatedY = relativeX * Math.sin(angle) + relativeY * Math.cos(angle);
-  const usesPosition = mode === 'all' || mode === 'position';
-  const usesScale = mode === 'all' || mode === 'scale';
-  const usesRotation = mode === 'all' || mode === 'rotation';
-  const usesOpacity = mode === 'all' || mode === 'opacity';
-  return {
-    x: usesPosition ? parentNow.x + rotatedX : local.x,
-    y: usesPosition ? parentNow.y + rotatedY : local.y,
-    scaleX: usesScale ? local.scaleX * ratioX : local.scaleX,
-    scaleY: usesScale ? local.scaleY * ratioY : local.scaleY,
-    rotateDeg: usesRotation ? local.rotateDeg + parentNow.rotateDeg - parentAtBase.rotateDeg : local.rotateDeg,
-    opacity: usesOpacity ? local.opacity * (parentAtBase.opacity === 0 ? 1 : parentNow.opacity / parentAtBase.opacity) : local.opacity,
-  };
 }
 
 type WidgetErrorBoundaryProps = {
@@ -226,6 +147,7 @@ class WidgetErrorBoundary extends React.Component<
 export const VoiceoverScene: React.FC<Props> = ({
   scenes,
   theme = {},
+  backgroundVideoUrl = '',
 }) => {
   const { width, height } = useVideoConfig();
   const currentFrame = useCurrentFrame();
@@ -247,7 +169,21 @@ export const VoiceoverScene: React.FC<Props> = ({
         overflow: 'hidden',
       }}
     >
+      {backgroundVideoUrl && (
+        <AbsoluteFill style={{ zIndex: 0, overflow: 'hidden' }}>
+          <Video
+            src={backgroundVideoUrl}
+            muted
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+          />
+        </AbsoluteFill>
+      )}
       {scenes.map((item, i) => {
+        if (item.visible === false) return null;
         // Resolve key supporting both naming conventions & upper-case normalization
         const rawWidgetKey = item.widget || item.widgetType || '';
         const normalizedWidgetKey = rawWidgetKey.toUpperCase();
@@ -265,15 +201,14 @@ export const VoiceoverScene: React.FC<Props> = ({
           if (stack.has(sceneIndex)) return currentLocal;
           const nextStack = new Set(stack);
           nextStack.add(sceneIndex);
-          const parentId = resolveParentId(currentProps, frame);
+          const parentId = resolveParentId(currentWidget, currentProps, frame);
           const parentIndex = scenes.findIndex((candidate, candidateIndex) => candidateIndex !== sceneIndex && sceneAssetId(candidate, candidateIndex) === parentId);
           if (parentIndex < 0) return currentLocal;
           const parentItem = scenes[parentIndex];
           const parentBaseFrame = Number(parentItem.startFrame ?? parentItem.start ?? 0);
           const parentAtBase = findWorldTransform(parentIndex, parentBaseFrame, nextStack);
           const parentNow = findWorldTransform(parentIndex, frame, nextStack);
-          const requestedMode = currentProps.parentMode;
-          const mode: ParentMode = ['all', 'position', 'scale', 'rotation', 'opacity'].includes(requestedMode) ? requestedMode : 'all';
+          const mode: ParentMode = getParentMode(currentWidget, currentProps);
           return applyParentDelta(currentLocal, parentAtBase, parentNow, mode);
         };
         const worldTransform = findWorldTransform(i, currentFrame, new Set());
@@ -292,6 +227,7 @@ export const VoiceoverScene: React.FC<Props> = ({
           : [];
         const resolveForkliftValue = (key: 'distanceCovered' | 'forkPosition', fallback: number) => {
           if (!forkliftKeyframes.length) return fallback;
+          if (forkliftKeyframes.length === 1) return Number(forkliftKeyframes[0][key] ?? fallback);
           const frames = forkliftKeyframes.map((keyframe: any) => Number(keyframe.frame));
           const values = forkliftKeyframes.map((keyframe: any) => Number(keyframe[key] ?? fallback));
           return interpolate(currentFrame, frames, values, { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
@@ -313,8 +249,9 @@ export const VoiceoverScene: React.FC<Props> = ({
               rotateDeg: localTransform.rotateDeg,
               opacity: localTransform.opacity,
             }
-          : localProps;
-        const hasParentDelta = Boolean(resolveParentId(localProps, currentFrame));
+          : resolveWidgetRenderProps(normalizedWidgetKey, localProps, currentFrame, localTransform);
+        const hasParentDelta = Boolean(resolveParentId(normalizedWidgetKey, localProps, currentFrame));
+        const applyTransformInWrapper = getWidgetDefinition(normalizedWidgetKey)?.animation?.transform?.applyMode === 'wrapper';
 
         return (
           <Sequence
@@ -322,7 +259,7 @@ export const VoiceoverScene: React.FC<Props> = ({
             from={item.startFrame}
             durationInFrames={item.mainDurationInFrames ?? item.durationFrames}
           >
-            <AbsoluteFill style={{ overflow: 'hidden' }}>
+            <AbsoluteFill style={{ zIndex: 1, overflow: 'hidden' }}>
               <div
                 style={{
                   width: '100%',
@@ -337,7 +274,21 @@ export const VoiceoverScene: React.FC<Props> = ({
                   resetKey={JSON.stringify({ widget: normalizedWidgetKey, props: item.props })}
                 >
                   <div
-                    style={hasParentDelta ? {
+                    data-vce-widget-id={sceneAssetId(item, i)}
+                    data-vce-x={worldTransform.x}
+                    data-vce-y={worldTransform.y}
+                    // Transform keyframes do not make a widget read-only. The
+                    // editor overlay writes edits to the active frame when a
+                    // transform channel is animated. Parenting remains locked
+                    // until the parent-aware manipulation UI is implemented.
+                    data-vce-editable={!hasParentDelta ? 'true' : 'false'}
+                    style={applyTransformInWrapper ? {
+                      width: '100%',
+                      height: '100%',
+                      transform: `translate(${worldTransform.x}px, ${worldTransform.y}px) rotate(${worldTransform.rotateDeg}deg) scale(${worldTransform.scaleX}, ${worldTransform.scaleY})`,
+                      transformOrigin: 'center center',
+                      opacity: worldTransform.opacity,
+                    } : hasParentDelta ? {
                       width: '100%',
                       height: '100%',
                       transform: `translate(${parentDelta.x}px, ${parentDelta.y}px) rotate(${parentDelta.rotateDeg}deg) scale(${parentDelta.scaleX}, ${parentDelta.scaleY})`,

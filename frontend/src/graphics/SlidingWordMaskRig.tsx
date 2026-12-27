@@ -19,7 +19,6 @@ type RigProps = {
   // Full System Environment Theme Properties
   readonly wordColor?: string;     
   readonly baseTextColor?: string; 
-  readonly backgroundColor?: string;
 
   // Master Animation Timelines
   readonly startFrameOffset?: number;
@@ -34,7 +33,6 @@ export const SlidingWordMaskRig: React.FC<RigProps> = ({
   fontFamily = "lato",
   wordColor = "#10b981", 
   baseTextColor = "#ffffff",
-  backgroundColor = "#06090e",
   startFrameOffset = 10,
   durationInFrames = 120, 
 }) => {
@@ -98,7 +96,6 @@ export const SlidingWordMaskRig: React.FC<RigProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

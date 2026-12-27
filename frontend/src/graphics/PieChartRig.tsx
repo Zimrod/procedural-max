@@ -18,7 +18,6 @@ type Props = {
   labelFontSize?: number;
   legendFontSize?: number;
   fontFamily?: string;
-  backgroundColor?: string;
 };
 
 const generateColor = (index: number, saturation: number = 70, lightness: number = 80) => {
@@ -47,7 +46,6 @@ export const PieChartRig: React.FC<Props> = ({
   labelFontSize,
   legendFontSize = 22,
   fontFamily = 'Poppins, sans-serif',
-  backgroundColor = 'transparent',
 }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -108,7 +106,7 @@ export const PieChartRig: React.FC<Props> = ({
   if (total <= 0 || !values.length) return null;
 
   return (
-    <svg width={width} height={height} style={{ display: 'block', backgroundColor }}>
+    <svg width={width} height={height} style={{ display: 'block' }}>
       {slices.map((slice, idx) => {
         const delay = idx * 5;
         const progress = spring({

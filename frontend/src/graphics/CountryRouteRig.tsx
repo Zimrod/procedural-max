@@ -44,7 +44,6 @@ type Props = {
 
   arcHeight?: number;
 
-  backgroundColor?: string;
 
   width?: number;
   height?: number;
@@ -179,7 +178,6 @@ export const CountryRouteRig: React.FC<Props> = ({
 
   arcHeight = 180,
 
-  backgroundColor = "#081018",
 
   width = 1920,
   height = 1080,
@@ -476,7 +474,6 @@ export const CountryRouteRig: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         overflow: "hidden",
       }}
     >

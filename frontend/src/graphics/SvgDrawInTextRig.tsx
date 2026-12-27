@@ -192,7 +192,6 @@ type RigProps = {
   readonly size?: number;
   readonly strokeColor?: string; 
   readonly fillColor?: string;   
-  readonly backgroundColor?: string;
   readonly startFrameOffset?: number;
   readonly durationInFrames?: number;
 };
@@ -202,7 +201,6 @@ export const SvgDrawInTextRig: React.FC<RigProps> = ({
   size = 100,
   strokeColor = "#38bdf8", 
   fillColor = "#ffffff00",   
-  backgroundColor = "#030712", 
   startFrameOffset = 10,
   durationInFrames = 50, // 💡 Changing this now perfectly squishes or stretches all animations
 }) => {
@@ -234,7 +232,6 @@ export const SvgDrawInTextRig: React.FC<RigProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

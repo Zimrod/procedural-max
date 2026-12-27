@@ -41,6 +41,12 @@ export const WIDGET_TAXONOMY = {
       GRID_PRINCIPLES: 'grid_principles',
     },
   },
+  SAAS: {
+    label: 'SaaS',
+    types: {
+      GLASS_PHONE_3D: 'glass_phone_3d',
+    },
+  },
 } as const;
 
 export type WidgetCategory = keyof typeof WIDGET_TAXONOMY;

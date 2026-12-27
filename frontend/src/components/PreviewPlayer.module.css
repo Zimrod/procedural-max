@@ -1,0 +1,57 @@
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--track-color) 0%, var(--track-color) var(--range-progress), #d4d4d4 var(--range-progress), #d4d4d4 100%);
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -2.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb-color);
+}
+
+.range::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--track-color) 0%, var(--track-color) var(--range-progress), #d4d4d4 var(--range-progress), #d4d4d4 100%);
+}
+
+.range::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--thumb-color);
+}
+
+.range:focus-visible {
+  outline: 1px solid #a3a3a3;
+  outline-offset: 2px;
+}
+
+.range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.playhead {
+  --track-color: #f97316;
+  --thumb-color: #fb923c;
+}
+
+.zoom {
+  --track-color: #404040;
+  --thumb-color: #737373;
+}

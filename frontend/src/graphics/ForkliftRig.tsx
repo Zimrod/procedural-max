@@ -237,6 +237,7 @@ export const Forklift: React.FC<ForkliftProps> = ({
       xmlns="http://www.w3.org/2000/svg"
     >
       <g
+        data-vce-bounds="true"
         transform={
           invertDirection
             ? `translate(${forkliftX}, ${groundY}) scale(-1, 1) translate(${-forkliftX}, ${-groundY})`

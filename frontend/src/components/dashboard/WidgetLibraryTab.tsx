@@ -32,6 +32,7 @@ export function WidgetLibraryTab({
     COUNTRY_DROP_PIN: "Country Drop Pin",
     COUNTRY_FOCUS: "Country Focus",
     COUNTRY_ROUTE: "Country Route",
+    GLASS_PHONE_3D: "Glass Phone 3D",
   };
 
   // Map non-standard filename overrides stored in Supabase
@@ -120,7 +121,8 @@ export function WidgetLibraryTab({
   const filteredDisplayGroups = Object.entries(effectiveDisplayGroups).reduce<Record<string, string[]>>(
     (acc, [category, items]) => {
       const searchedItems = items.filter((w) =>
-        w.toLowerCase().includes(widgetSearch.toLowerCase())
+        w.toLowerCase().includes(widgetSearch.toLowerCase()) ||
+        w.replaceAll("_", " ").toLowerCase().includes(widgetSearch.toLowerCase())
       );
 
       if (selectedFilterTab === "all") {
